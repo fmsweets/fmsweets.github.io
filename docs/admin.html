@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magnetomarket - Admin Panel</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      background-color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-amber-50 to-slate-100">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl border border-orange-100 p-6 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-orange-600 text-white flex items-center justify-center text-2xl shadow-md mb-3">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h1 class="text-xl font-extrabold text-slate-900">MAGNETO MARKET</h1>
+      <p class="text-xs text-slate-500 mt-1">Admin & Delivery Staff Login</p>
+
+      <div class="mt-5 space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ईमेल</label>
+          <input type="email" id="loginEmailInput" autocomplete="username" placeholder="आपका ईमेल"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">पासवर्ड</label>
+          <input type="password" id="loginPassInput" autocomplete="current-password" placeholder="पासवर्ड"
+            onkeydown="if(event.key==='Enter') loginWithEmail()"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button onclick="loginWithEmail()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl shadow-md transition">
+          लॉगिन करें
+        </button>
+        <p id="loginError" class="hidden text-xs text-red-600 font-semibold"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN PANEL -->
+  <div id="adminApp" class="hidden">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center text-white font-extrabold">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight">Magnetomarket Admin</h1>
+            <p class="text-[11px] text-slate-300">
+              रोल: <span id="roleBadge" class="text-amber-300 font-bold">-</span> •
+              मोड: <span id="syncModeBadge" class="text-emerald-300 font-bold">Demo (Local)</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openManualOrderModal()" id="manualOrderBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i> नया ऑर्डर
+          </button>
+          <button onclick="logout()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> बाहर निकलें
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="bg-slate-800 border-t border-slate-700">
+        <div class="max-w-6xl mx-auto px-4 flex gap-2">
+          <button id="tabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400">
+            <i class="fa-solid fa-box mr-1"></i> ऑर्डर ट्रैकर
+          </button>
+          <button id="tabProductsBtn" onclick="switchAdminTab('products')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
+            <i class="fa-solid fa-boxes-stacked mr-1"></i> सामान मैनेज करें
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">कुल ऑर्डर</p>
+          <p id="kpiTotalOrders" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">पेंडिंग / पैकिंग</p>
+          <p id="kpiPendingOrders" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">डिलीवर हो गए</p>
+          <p id="kpiDeliveredOrders" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500">कुल बिक्री</p>
+          <p id="kpiRevenue" class="text-2xl font-extrabold text-orange-600 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <!-- ORDERS SECTION -->
+      <section id="ordersSection" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            <button onclick="setOrderFilter('ALL')" data-filter="ALL" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white">सभी</button>
+            <button onclick="setOrderFilter('पेंडिंग')" data-filter="पेंडिंग" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">पेंडिंग</button>
+            <button onclick="setOrderFilter('पैक हो गया')" data-filter="पैक हो गया" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">पैक हो गया</button>
+            <button onclick="setOrderFilter('रास्ते में')" data-filter="रास्ते में" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">रास्ते में</button>
+            <button onclick="setOrderFilter('डिलीवर हो गया')" data-filter="डिलीवर हो गया" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">डिलीवर हो गया</button>
+          </div>
+        </div>
+
+        <div id="ordersContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- PRODUCTS SECTION (OWNER ONLY) -->
+      <section id="productsSection" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-extrabold text-slate-800 mb-3">नया सामान जोड़ें</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <input type="text" id="newProdName" placeholder="नाम (जैसे पनीर)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input type="text" id="newProdUnit" placeholder="यूनिट (जैसे 500g)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input type="number" id="newProdPrice" placeholder="कीमत ₹" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <div class="flex gap-1.5">
+              <select id="newProdCat" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="किराना">किराना</option>
+                <option value="सब्ज़ियाँ">सब्ज़ियाँ</option>
+                <option value="डेयरी">डेयरी</option>
+                <option value="मिठाइयाँ">मिठाइयाँ</option>
+              </select>
+              <button type="button" onclick="openAddCategoryModal()" title="नई कैटेगरी जोड़ें" class="px-2.5 py-2 rounded-xl border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 text-xs font-bold">
+                + Cat
+              </button>
+            </div>
+            <button onclick="addProduct()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm py-2">
+              जोड़ें +
+            </button>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">इमोजी</label>
+              <input type="text" id="newProdEmoji" maxlength="4" placeholder="🧀" class="w-16 px-3 py-2 rounded-xl border border-slate-200 text-lg text-center" />
+            </div>
+            <span class="text-xs text-slate-400">या</span>
+            <div class="flex items-center gap-2">
+              <label class="px-3 py-2 rounded-xl border border-orange-200 bg-orange-50 text-orange-700 text-xs font-bold cursor-pointer hover:bg-orange-100">
+                📷 फोटो चुनें
+                <input type="file" id="newProdImageFile" accept="image/*" class="hidden" onchange="onNewProdImage(this)" />
+              </label>
+              <img id="newProdImagePreview" class="hidden w-12 h-12 rounded-lg object-cover border border-slate-200" alt="" />
+              <button type="button" id="newProdImageClear" onclick="clearNewProdImage()" class="hidden text-xs text-red-500 font-bold">हटाएँ</button>
+            </div>
+            <p class="text-[11px] text-slate-400 w-full">फोटो डालोगे तो ग्राहकों को फोटो दिखेगी, नहीं तो इमोजी (इमोजी भी न हो तो कैटेगरी वाला डिफ़ॉल्ट)।</p>
+          </div>
+        </div>
+
+        <!-- Categories Manager -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-800">कैटेगरी मैनेज करें</h2>
+              <p class="text-[11px] text-slate-500">नई कैटेगरी जोड़ें या हटाएँ (Firebase `categories` + Local Sync)</p>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+              <input type="text" id="newCatInput" placeholder="नई कैटेगरी (जैसे बेकरी, ड्रिंक्स)" onkeydown="if(event.key==='Enter') addCategory()" class="flex-1 sm:w-56 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              <button onclick="addCategory()" class="bg-slate-900 hover:bg-orange-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition">
+                कैटेगरी जोड़ें +
+              </button>
+            </div>
+          </div>
+          <div id="categoriesList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Search & Category Filter for Added Products -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+          <div class="relative flex-1 min-w-[200px]">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input
+              type="text"
+              id="adminProdSearch"
+              oninput="renderProductsTable()"
+              placeholder="जोड़ा गया सामान खोजें (नाम या यूनिट)..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="adminProdCatFilter" onchange="renderProductsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ALL">सभी कैटेगरी</option>
+            </select>
+            <span id="prodCountBadge" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">0 आइटम</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+              <tr>
+                <th class="px-4 py-3">सामान</th>
+                <th class="px-4 py-3">कैटेगरी</th>
+                <th class="px-4 py-3">कीमत (₹)</th>
+                <th class="px-4 py-3">स्टॉक</th>
+                <th class="px-4 py-3 text-right">एक्शन</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CHANGE PIN MODAL (OWNER ONLY) -->
+  <div id="changePinModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">PIN / पासवर्ड बदलें</h3>
+        <button onclick="closeChangePinModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Owner PIN (आपका)</label>
+        <input type="text" id="editOwnerPin" maxlength="6" placeholder="नया Owner PIN (कम से कम 4 अंक)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold tracking-widest" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Delivery Staff PIN</label>
+        <input type="text" id="editStaffPin" maxlength="6" placeholder="नया Staff PIN (कम से कम 4 अंक)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold tracking-widest" />
+      </div>
+      <p class="text-[11px] text-slate-500">नया PIN इस ब्राउज़र (`localStorage`) में सेव होगा।</p>
+      <button onclick="saveNewPins()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl text-sm">
+        PIN सेव करें
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD CATEGORY MODAL -->
+  <div id="addCategoryModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">नई कैटेगरी जोड़ें</h3>
+        <button onclick="closeAddCategoryModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="text" id="modalCatName" placeholder="कैटेगरी का नाम (जैसे बेकरी)" onkeydown="if(event.key==='Enter') saveCategoryFromModal()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      <button onclick="saveCategoryFromModal()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl text-sm">
+        सेव करें और चुनें
+      </button>
+    </div>
+  </div>
+
+  <!-- MANUAL ORDER MODAL -->
+  <div id="manualOrderModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">मैनुअल ऑर्डर जोड़ें</h3>
+        <button onclick="closeManualOrderModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="text" id="mCustName" placeholder="ग्राहक का नाम *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      <input type="tel" id="mCustPhone" placeholder="फ़ोन नंबर *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      <textarea id="mCustAddress" rows="2" placeholder="पता *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+      <input type="text" id="mItemsText" placeholder="सामान (जैसे दूध 2L, लड्डू 500g)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      <input type="number" id="mTotal" placeholder="कुल राशि ₹ *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      <button onclick="saveManualOrder()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+        ऑर्डर सेव करें
+      </button>
+    </div>
+  </div>
+
+  <!-- FIREBASE v10 MODULE (Optional Live Sync) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // Apni Firebase config yahan paste karein:
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2bhCa7KGUJTTGRvN-TXbtSBuAFso_rW4",
+      authDomain: "magnetomarket-65fd8.firebaseapp.com",
+      projectId: "magnetomarket-65fd8",
+      storageBucket: "magnetomarket-65fd8.firebasestorage.app",
+      messagingSenderId: "604571470448",
+      appId: "1:604571470448:web:76b3c444b97ea3ae6d02b5"
+    };
+
+    // Owner ka wahi email jo Firebase Authentication mein banaya hai (firestore.rules mein bhi yahi email).
+    // Baaki sab logged-in users "Delivery Staff" maane jayenge.
+    const OWNER_EMAIL = "dm6926279@gmail.com";
+
+    const STATUS_FLOW = ["पेंडिंग", "पैक हो गया", "रास्ते में", "डिलीवर हो गया"];
+    let currentRole = null; // 'owner' | 'staff'
+    let orderFilter = "ALL";
+    let db = null;
+    let auth = null;
+    let useFirebase = false;
+    let unsubs = [];
+
+    function getPins() {
+      return {
+        owner: localStorage.getItem("mm_owner_pin") || "1234",
+        staff: localStorage.getItem("mm_staff_pin") || "0000"
+      };
+    }
+
+    let orders = JSON.parse(localStorage.getItem("mm_admin_orders") || "null") || [
+      {
+        id: "MM-100101",
+        name: "राहुल शर्मा",
+        phone: "9876543210",
+        address: "वार्ड 4, मेन मार्केट के पास",
+        itemsSummary: "ताज़ा पनीर × 1, फुल क्रीम दूध × 2",
+        total: 231,
+        status: "पेंडिंग",
+        payment: "COD"
+      },
+      {
+        id: "MM-100102",
+        name: "अनीता देवी",
+        phone: "9876501122",
+        address: "गांधी नगर, गली नं. 3",
+        itemsSummary: "देशी घी मोतीचूर लड्डू × 1",
+        total: 220,
+        status: "पैक हो गया",
+        payment: "Razorpay Paid"
+      }
+    ];
+
+    const DEFAULT_CATEGORIES = ["किराना", "सब्ज़ियाँ", "डेयरी", "मिठाइयाँ"];
+    let categories = JSON.parse(localStorage.getItem("mm_admin_categories") || "null") || DEFAULT_CATEGORIES.map((name, i) => ({ id: "c_" + (i + 1), name }));
+
+    let products = JSON.parse(localStorage.getItem("mm_admin_products") || "null") || [
+      { id: "p1", name: "आशीर्वाद आटा", unit: "5 किग्रा", price: 245, category: "किराना", inStock: true },
+      { id: "p2", name: "ताज़ा पनीर", unit: "250 ग्राम", price: 95, category: "डेयरी", inStock: true },
+      { id: "p3", name: "फुल क्रीम दूध", unit: "1 लीटर", price: 68, category: "डेयरी", inStock: true },
+      { id: "p4", name: "देशी घी मोतीचूर लड्डू", unit: "500 ग्राम", price: 220, category: "मिठाइयाँ", inStock: true }
+    ];
+
+    function saveLocal() {
+      localStorage.setItem("mm_admin_orders", JSON.stringify(orders));
+      localStorage.setItem("mm_admin_products", JSON.stringify(products));
+      localStorage.setItem("mm_admin_categories", JSON.stringify(categories));
+    }
+
+    // ======= FIREBASE AUTH + LIVE SYNC =======
+    if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      useFirebase = true;
+    }
+
+    function startLiveSync() {
+      if (!db || unsubs.length) return;
+      document.getElementById("syncModeBadge").textContent = "Firebase Live";
+      const onErr = (e) => console.error("Firestore error:", e);
+
+      unsubs.push(onSnapshot(collection(db, "orders"), (snap) => {
+        orders = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        renderOrders();
+        updateKPIs();
+      }, onErr));
+
+      unsubs.push(onSnapshot(collection(db, "products"), (snap) => {
+        products = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        renderProductsTable();
+      }, onErr));
+
+      unsubs.push(onSnapshot(collection(db, "categories"), (snap) => {
+        if (!snap.empty) {
+          categories = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          renderCategoriesUI();
+        }
+      }, onErr));
+    }
+
+    function stopLiveSync() {
+      unsubs.forEach(u => u());
+      unsubs = [];
+    }
+
+    function showAdminApp(user) {
+      currentRole = (user.email || "").toLowerCase() === OWNER_EMAIL.toLowerCase() ? "owner" : "staff";
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("adminApp").classList.remove("hidden");
+      document.getElementById("roleBadge").textContent = currentRole === "owner" ? "Owner" : "Delivery Staff";
+      document.getElementById("tabProductsBtn").classList.toggle("hidden", currentRole !== "owner");
+
+      // Live mode mein demo data na dikhe
+      orders = [];
+      products = [];
+      startLiveSync();
+      switchAdminTab("orders");
+      updateKPIs();
+      renderOrders();
+      renderCategoriesUI();
+      renderProductsTable();
+    }
+
+    function showLogin() {
+      stopLiveSync();
+      currentRole = null;
+      document.getElementById("loginPassInput").value = "";
+      document.getElementById("adminApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    if (auth) {
+      onAuthStateChanged(auth, (user) => {
+        if (user) showAdminApp(user); else showLogin();
+      });
+    }
+
+    window.loginWithEmail = async function () {
+      const err = document.getElementById("loginError");
+      err.classList.add("hidden");
+      if (!auth) {
+        err.textContent = "Firebase config अभी इस फ़ाइल में भरा नहीं है।";
+        err.classList.remove("hidden");
+        return;
+      }
+      const email = document.getElementById("loginEmailInput").value.trim();
+      const pass = document.getElementById("loginPassInput").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        err.textContent = "ईमेल या पासवर्ड गलत है।";
+        err.classList.remove("hidden");
+      }
+    };
+
+    window.logout = function () {
+      if (auth) signOut(auth);
+    };
+
+    // search / filter box ke liye (inline handler ko global function chahiye)
+    window.renderProductsTable = renderProductsTable;
+
+    window.openChangePinModal = function () {
+      if (currentRole !== "owner") return;
+      const pins = getPins();
+      document.getElementById("editOwnerPin").value = pins.owner;
+      document.getElementById("editStaffPin").value = pins.staff;
+      document.getElementById("changePinModal").classList.remove("hidden");
+    };
+
+    window.closeChangePinModal = function () {
+      document.getElementById("changePinModal").classList.add("hidden");
+    };
+
+    window.saveNewPins = function () {
+      const newOwner = document.getElementById("editOwnerPin").value.trim();
+      const newStaff = document.getElementById("editStaffPin").value.trim();
+      if (newOwner.length < 4 || newStaff.length < 4) {
+        alert("दोनों PIN कम से कम 4 अंकों के होने चाहिए।");
+        return;
+      }
+      if (newOwner === newStaff) {
+        alert("Owner और Delivery Staff के PIN अलग-अलग होने चाहिए।");
+        return;
+      }
+      localStorage.setItem("mm_owner_pin", newOwner);
+      localStorage.setItem("mm_staff_pin", newStaff);
+      closeChangePinModal();
+      alert("PIN सफलतापूर्वक अपडेट हो गए!");
+    };
+
+    window.switchAdminTab = function (tab) {
+      const isOrders = tab === "orders";
+      document.getElementById("ordersSection").classList.toggle("hidden", !isOrders);
+      document.getElementById("productsSection").classList.toggle("hidden", isOrders || currentRole !== "owner");
+
+      document.getElementById("tabOrdersBtn").className = isOrders
+        ? "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400"
+        : "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+      document.getElementById("tabProductsBtn").className = !isOrders
+        ? "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400"
+        : "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+    };
+
+    window.setOrderFilter = function (filter) {
+      orderFilter = filter;
+      document.querySelectorAll(".order-filter-btn").forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? "order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white"
+          : "order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600";
+      });
+      renderOrders();
+    };
+
+    function updateKPIs() {
+      document.getElementById("kpiTotalOrders").textContent = orders.length;
+      document.getElementById("kpiPendingOrders").textContent = orders.filter(o => o.status === "पेंडिंग" || o.status === "पैक हो गया").length;
+      document.getElementById("kpiDeliveredOrders").textContent = orders.filter(o => o.status === "डिलीवर हो गया").length;
+      const rev = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      document.getElementById("kpiRevenue").textContent = "₹" + rev;
+    }
+
+    function renderOrders() {
+      const list = orders.filter(o => {
+        if (currentRole === "staff" && o.status === "पेंडिंग") return false;
+        if (orderFilter !== "ALL" && o.status !== orderFilter) return false;
+        return true;
+      });
+
+      const container = document.getElementById("ordersContainer");
+      if (!list.length) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">कोई ऑर्डर नहीं मिला।</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(o => {
+        const nextIdx = STATUS_FLOW.indexOf(o.status) + 1;
+        const nextStatus = STATUS_FLOW[nextIdx];
+        const waMsg = encodeURIComponent(`नमस्ते ${o.name}, Magnetomarket से आपका ऑर्डर (${o.id}) का स्टेटस "${o.status}" है। कुल राशि: ₹${o.total}`);
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-xs font-extrabold text-orange-600">${o.id}</span>
+                <h3 class="text-sm font-bold text-slate-900">${o.name} • ${o.phone}</h3>
+                <p class="text-xs text-slate-500">${o.address}</p>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${o.status}</span>
+            </div>
+            <p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-xl">${o.itemsSummary || ""}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-sm font-extrabold text-slate-900">₹${o.total} <span class="text-[11px] font-normal text-slate-500">(${o.payment || "COD"})</span></span>
+              <div class="flex items-center gap-2">
+                <a href="https://wa.me/91${String(o.phone || "").replace(/\D/g, "").slice(-10)}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                  <i class="fa-brands fa-whatsapp"></i>
+                </a>
+                ${nextStatus ? `
+                  <button onclick="updateOrderStatus('${o.docId || o.id}', '${nextStatus}')" class="bg-slate-900 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                    → ${nextStatus}
+                  </button>
+                ` : `<span class="text-xs font-bold text-emerald-600">पूरा हुआ</span>`}
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.updateOrderStatus = async function (idOrDoc, newStatus) {
+      if (useFirebase && db) {
+        await updateDoc(doc(db, "orders", idOrDoc), { status: newStatus });
+      } else {
+        const target = orders.find(o => (o.docId || o.id) === idOrDoc);
+        if (target) target.status = newStatus;
+        saveLocal();
+        renderOrders();
+        updateKPIs();
+      }
+    };
+
+    window.openManualOrderModal = function () {
+      document.getElementById("manualOrderModal").classList.remove("hidden");
+    };
+    window.closeManualOrderModal = function () {
+      document.getElementById("manualOrderModal").classList.add("hidden");
+    };
+
+    window.saveManualOrder = async function () {
+      const name = document.getElementById("mCustName").value.trim();
+      const phone = document.getElementById("mCustPhone").value.trim();
+      const address = document.getElementById("mCustAddress").value.trim();
+      const itemsSummary = document.getElementById("mItemsText").value.trim();
+      const total = Number(document.getElementById("mTotal").value || 0);
+      if (!name || !phone || !address || !total) return alert("कृपया सभी ज़रूरी जानकारी भरें।");
+
+      const newOrder = {
+        id: "MM-" + Math.floor(100000 + Math.random() * 900000),
+        name, phone, address, itemsSummary, total,
+        status: "पेंडिंग",
+        payment: "Manual / COD",
+        createdAt: Date.now()
+      };
+
+      if (useFirebase && db) {
+        await addDoc(collection(db, "orders"), { ...newOrder, ts: serverTimestamp() });
+      } else {
+        orders.unshift(newOrder);
+        saveLocal();
+        renderOrders();
+        updateKPIs();
+      }
+      closeManualOrderModal();
+    };
+
+    function renderCategoriesUI(selectedName = null) {
+      const names = categories.map(c => c.name);
+      const select = document.getElementById("newProdCat");
+      const currentVal = selectedName || select.value;
+      select.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join("");
+      if (currentVal && names.includes(currentVal)) {
+        select.value = currentVal;
+      }
+
+      const filterSelect = document.getElementById("adminProdCatFilter");
+      if (filterSelect) {
+        const prevFilter = filterSelect.value || "ALL";
+        filterSelect.innerHTML = `<option value="ALL">सभी कैटेगरी</option>` + names.map(name => `<option value="${name}">${name}</option>`).join("");
+        filterSelect.value = (prevFilter === "ALL" || names.includes(prevFilter)) ? prevFilter : "ALL";
+      }
+
+      const listEl = document.getElementById("categoriesList");
+      if (!listEl) return;
+      listEl.innerHTML = categories.map(c => {
+        const key = c.docId || c.id;
+        const isDefault = DEFAULT_CATEGORIES.includes(c.name);
+        return `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200">
+            ${c.name}
+            ${!isDefault ? `<button onclick="deleteCategory('${key}')" class="text-red-500 hover:text-red-700 ml-0.5" title="हटाएँ"><i class="fa-solid fa-xmark"></i></button>` : ""}
+          </span>`;
+      }).join("");
+    }
+
+    window.openAddCategoryModal = function () {
+      document.getElementById("modalCatName").value = "";
+      document.getElementById("addCategoryModal").classList.remove("hidden");
+      document.getElementById("modalCatName").focus();
+    };
+
+    window.closeAddCategoryModal = function () {
+      document.getElementById("addCategoryModal").classList.add("hidden");
+    };
+
+    window.saveCategoryFromModal = async function () {
+      const name = document.getElementById("modalCatName").value.trim();
+      if (!name) return alert("कैटेगरी का नाम डालें।");
+      await createCategory(name);
+      closeAddCategoryModal();
+      renderCategoriesUI(name);
+    };
+
+    window.addCategory = async function () {
+      const input = document.getElementById("newCatInput");
+      const name = input.value.trim();
+      if (!name) return alert("कैटेगरी का नाम डालें।");
+      await createCategory(name);
+      input.value = "";
+      renderCategoriesUI(name);
+    };
+
+    async function createCategory(name) {
+      const exists = categories.some(c => c.name.toLowerCase() === name.toLowerCase());
+      if (exists) return;
+      const item = { id: "c_" + Date.now(), name };
+      if (useFirebase && db) {
+        await addDoc(collection(db, "categories"), item);
+      } else {
+        categories.push(item);
+        saveLocal();
+        renderCategoriesUI(name);
+      }
+    }
+
+    window.deleteCategory = async function (key) {
+      if (useFirebase && db) {
+        await deleteDoc(doc(db, "categories", key));
+      } else {
+        categories = categories.filter(c => (c.docId || c.id) !== key);
+        saveLocal();
+        renderCategoriesUI();
+      }
+    };
+
+    function renderProductsTable() {
+      const tbody = document.getElementById("productsTableBody");
+      const q = (document.getElementById("adminProdSearch")?.value || "").trim().toLowerCase();
+      const catFilter = document.getElementById("adminProdCatFilter")?.value || "ALL";
+
+      const filtered = products.filter(p => {
+        const matchCat = catFilter === "ALL" || p.category === catFilter;
+        const matchQ = !q
+          || String(p.name || "").toLowerCase().includes(q)
+          || String(p.unit || "").toLowerCase().includes(q)
+          || String(p.category || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const badge = document.getElementById("prodCountBadge");
+      if (badge) badge.textContent = `${filtered.length} / ${products.length} आइटम`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 text-sm">कोई सामान नहीं मिला।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const key = p.docId || p.id;
+        return `
+          <tr>
+            <td class="px-4 py-3 font-bold text-slate-800">
+              <div class="flex items-center gap-2.5">
+                ${p.image && String(p.image).startsWith("data:image/")
+                  ? `<img src="${p.image}" class="w-10 h-10 rounded-lg object-cover border border-slate-200" alt="" />`
+                  : `<span class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-xl">${p.emoji || "📦"}</span>`}
+                <div>
+                  <div>${p.name} <span class="text-xs font-normal text-slate-500">(${p.unit})</span></div>
+                  <div class="mt-0.5 flex gap-2 text-[11px] font-bold">
+                    <button onclick="setProductEmoji('${key}')" class="text-orange-600 hover:underline">इमोजी बदलें</button>
+                    <label class="text-orange-600 hover:underline cursor-pointer">फोटो बदलें<input type="file" accept="image/*" class="hidden" onchange="setProductImage('${key}', this)" /></label>
+                    ${p.image ? `<button onclick="removeProductImage('${key}')" class="text-red-500 hover:underline">फोटो हटाएँ</button>` : ""}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-600">${p.category}</td>
+            <td class="px-4 py-3">
+              <input type="number" value="${p.price}" onchange="updateProductPrice('${key}', this.value)" class="w-20 px-2 py-1 border border-slate-200 rounded-lg text-sm font-bold" />
+            </td>
+            <td class="px-4 py-3">
+              <button onclick="toggleStock('${key}', ${!p.inStock})" class="px-2.5 py-1 rounded-full text-xs font-bold ${p.inStock ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                ${p.inStock ? "In Stock" : "Out of Stock"}
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="deleteProduct('${key}')" class="text-red-500 hover:text-red-700 text-xs font-bold">हटाएँ</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    window.addProduct = async function () {
+      const name = document.getElementById("newProdName").value.trim();
+      const unit = document.getElementById("newProdUnit").value.trim() || "1 unit";
+      const price = Number(document.getElementById("newProdPrice").value || 0);
+      const category = document.getElementById("newProdCat").value;
+      if (!name || !price) return alert("नाम और कीमत भरें।");
+
+      const emoji = document.getElementById("newProdEmoji").value.trim();
+      const prod = { id: "p_" + Date.now(), name, unit, price, category, inStock: true };
+      if (emoji) prod.emoji = emoji;
+      if (newProdImage) prod.image = newProdImage;
+      if (useFirebase && db) {
+        try {
+          await addDoc(collection(db, "products"), prod);
+        } catch (e) {
+          console.error(e);
+          return alert("सेव नहीं हुआ: " + (e.code || e.message) + "\n(लॉगिन और Firestore rules जाँचें)");
+        }
+      } else {
+        products.unshift(prod);
+        saveLocal();
+        renderProductsTable();
+      }
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdUnit").value = "";
+      document.getElementById("newProdPrice").value = "";
+      document.getElementById("newProdEmoji").value = "";
+      window.clearNewProdImage();
+    };
+
+    // ======= PRODUCT PHOTO / EMOJI =======
+    let newProdImage = "";
+
+    // Photo ko chhota (400px JPEG) karke database mein hi rakhte hain, alag storage ki zaroorat nahi
+    function compressImage(file, maxSize = 400, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("फोटो खुल नहीं पाई")); };
+        img.src = url;
+      });
+    }
+
+    window.onNewProdImage = async function (input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        newProdImage = await compressImage(file);
+        const pv = document.getElementById("newProdImagePreview");
+        pv.src = newProdImage;
+        pv.classList.remove("hidden");
+        document.getElementById("newProdImageClear").classList.remove("hidden");
+      } catch (e) { alert(e.message); }
+      input.value = "";
+    };
+
+    window.clearNewProdImage = function () {
+      newProdImage = "";
+      document.getElementById("newProdImagePreview").classList.add("hidden");
+      document.getElementById("newProdImageClear").classList.add("hidden");
+      document.getElementById("newProdImageFile").value = "";
+    };
+
+    async function patchProduct(key, fields) {
+      if (useFirebase && db) {
+        try {
+          await updateDoc(doc(db, "products", key), fields);
+        } catch (e) {
+          console.error(e);
+          alert("सेव नहीं हुआ: " + (e.code || e.message));
+        }
+      } else {
+        const p = products.find(x => (x.docId || x.id) === key);
+        if (p) Object.assign(p, fields);
+        saveLocal();
+        renderProductsTable();
+      }
+    }
+
+    window.setProductEmoji = function (key) {
+      const v = prompt("नया इमोजी डालें (जैसे 🧀):");
+      if (v === null) return;
+      patchProduct(key, { emoji: v.trim().slice(0, 4) });
+    };
+
+    window.setProductImage = async function (key, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const image = await compressImage(file);
+        await patchProduct(key, { image });
+      } catch (e) { alert(e.message); }
+      input.value = "";
+    };
+
+    window.removeProductImage = function (key) {
+      patchProduct(key, { image: "" });
+    };
+
+    window.updateProductPrice = async function (key, value) {
+      const price = Number(value || 0);
+      if (useFirebase && db) {
+        await updateDoc(doc(db, "products", key), { price });
+      } else {
+        const p = products.find(x => (x.docId || x.id) === key);
+        if (p) p.price = price;
+        saveLocal();
+      }
+    };
+
+    window.toggleStock = async function (key, nextStock) {
+      if (useFirebase && db) {
+        await updateDoc(doc(db, "products", key), { inStock: nextStock });
+      } else {
+        const p = products.find(x => (x.docId || x.id) === key);
+        if (p) p.inStock = nextStock;
+        saveLocal();
+        renderProductsTable();
+      }
+    };
+
+    window.deleteProduct = async function (key) {
+      if (useFirebase && db) {
+        await deleteDoc(doc(db, "products", key));
+      } else {
+        products = products.filter(x => (x.docId || x.id) !== key);
+        saveLocal();
+        renderProductsTable();
+      }
+    };
+  </script>
+</body>
+</html>

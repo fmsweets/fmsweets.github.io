@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magnetomarket - होम डिलीवरी</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Razorpay Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      background-color: #fff8f1;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 bg-white text-orange-600 rounded-full flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-cart-shopping text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight tracking-wide">MAGNETO MARKET</h1>
+          <p class="text-[11px] text-orange-100 font-medium">
+            ताज़ा किराना, सब्ज़ियाँ व मिठाइयाँ • <span id="storeSyncBadge" class="font-bold text-amber-200">Demo (Local)</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('orders')" class="relative bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-receipt"></i>
+          <span>ऑर्डर</span>
+          <span id="orderBadge" class="hidden bg-white text-orange-600 text-[10px] font-bold px-1.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Free Delivery Progress Bar -->
+    <div class="bg-orange-700/40 px-4 py-1.5 text-xs">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex justify-between items-center mb-1">
+          <span id="freeDeliveryText" class="font-medium text-white">₹299 के ऑर्डर पर FREE होम डिलीवरी!</span>
+          <span id="freeDeliveryAmt" class="font-bold text-amber-200">₹0 / ₹299</span>
+        </div>
+        <div class="w-full h-1.5 bg-white/30 rounded-full overflow-hidden">
+          <div id="freeDeliveryBar" class="h-full bg-amber-300 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+
+    <!-- STORE TAB -->
+    <section id="storeTab">
+      <!-- Search Bar -->
+      <div class="relative mb-3">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input
+          type="text"
+          id="searchInput"
+          oninput="renderProducts()"
+          placeholder="सामान खोजें (जैसे दूध, पनीर, लड्डू, आटा)..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-orange-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm"
+        />
+      </div>
+
+      <!-- Category Chips -->
+      <div id="categoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+
+      <!-- Promo Banner -->
+      <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 mb-4 flex items-center justify-between shadow-sm">
+        <div>
+          <span class="inline-block bg-orange-500 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">खास ऑफर</span>
+          <h2 class="text-base font-bold">अब घर बैठे ताज़ा सामान मँगाएँ!</h2>
+          <p class="text-xs text-slate-300 mt-0.5">तेज़ होम डिलीवरी • सुरक्षित पेमेंट</p>
+        </div>
+        <div class="text-3xl text-orange-400">
+          <i class="fa-solid fa-motorcycle"></i>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- ORDERS HISTORY TAB -->
+    <section id="ordersTab" class="hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">मेरे ऑर्डर (Order History)</h2>
+        <button onclick="switchTab('store')" class="text-xs font-semibold text-orange-600 hover:underline">
+          <i class="fa-solid fa-arrow-left mr-1"></i>स्टोर पर वापस जाएँ
+        </button>
+      </div>
+      <div id="ordersList" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div id="floatingCartBar" class="hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur border-t border-orange-100 shadow-[0_-4px_15px_rgba(0,0,0,0.08)]">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-slate-500 font-medium"><span id="cartItemCount">0</span> आइटम कार्ट में</p>
+        <p class="text-lg font-extrabold text-slate-900">₹<span id="cartSubtotalBar">0</span></p>
+      </div>
+      <button onclick="openCheckoutModal()" class="flex-1 max-w-xs bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-5 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+        <span>ऑर्डर आगे बढ़ाएँ</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-orange-50">
+        <h3 class="text-base font-extrabold text-slate-800">कार्ट और चेकआउट</h3>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white text-slate-500 hover:text-slate-800 flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">आपका सामान</h4>
+          <div id="modalCartItems" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden bg-slate-50/50"></div>
+        </div>
+
+        <div class="bg-orange-50/70 border border-orange-100 rounded-xl p-3 text-sm space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-slate-600">सामान का कुल (Subtotal)</span>
+            <span class="font-semibold">₹<span id="billSubtotal">0</span></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">डिलीवरी चार्ज</span>
+            <span id="billDelivery" class="font-semibold text-green-600">₹0</span>
+          </div>
+          <div class="flex justify-between pt-1.5 border-t border-orange-200 text-base font-extrabold text-slate-900">
+            <span>कुल देय राशि (Total)</span>
+            <span>₹<span id="billGrandTotal">0</span></span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold text-slate-500 uppercase">डिलीवरी की जानकारी</h4>
+          <input type="text" id="custName" placeholder="आपका पूरा नाम *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <input type="tel" id="custPhone" placeholder="मोबाइल नंबर (10 अंक) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <textarea id="custAddress" rows="2" placeholder="पूरा पता (मकान नं., गली, मोहल्ला, लैंडमार्क) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">डिलीवरी का समय (Slot)</label>
+            <select id="deliverySlot" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="तुरंत (45–60 मिनट में)">तुरंत (45–60 मिनट में)</option>
+              <option value="सुबह (8:00 AM – 11:00 AM)">सुबह (8:00 AM – 11:00 AM)</option>
+              <option value="शाम (5:00 PM – 8:00 PM)">शाम (5:00 PM – 8:00 PM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">पेमेंट का तरीका चुनें</h4>
+          <div class="space-y-2">
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
+              <input type="radio" name="paymentMethod" value="razorpay" checked onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+              <div class="flex-1">
+                <p class="text-sm font-bold text-slate-800">Razorpay (UPI / कार्ड / नेटबैंकिंग)</p>
+                <p class="text-[11px] text-slate-500">ऑनलाइन सुरक्षित पेमेंट • कार्ट का सही टोटल अपने आप खुलेगा</p>
+              </div>
+              <i class="fa-solid fa-shield-halved text-blue-600 text-lg"></i>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
+              <input type="radio" name="paymentMethod" value="upi" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+              <div class="flex-1">
+                <p class="text-sm font-bold text-slate-800">सीधा UPI पेमेंट (GPay / PhonePe / Paytm)</p>
+                <p class="text-[11px] text-slate-500">UPI ID: paytm.s2zv0ua@pty</p>
+              </div>
+              <i class="fa-solid fa-qrcode text-purple-600 text-lg"></i>
+            </label>
+
+            <div id="directUpiBox" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2.5 text-center">
+              <p class="text-xs font-semibold text-purple-900">QR स्कैन करें या नीचे दिए गए UPI ID पर ₹<span id="upiBoxAmount">0</span> भेजें</p>
+              <img id="upiQrImage" src="" alt="UPI QR Code" class="w-36 h-36 mx-auto rounded-lg border border-purple-200 bg-white p-1" />
+              <div class="flex items-center justify-center gap-2 bg-white border border-purple-200 rounded-lg px-3 py-1.5">
+                <span class="text-xs font-bold text-slate-800 select-all">paytm.s2zv0ua@pty</span>
+                <button type="button" onclick="copyUpiId()" class="text-xs bg-purple-600 text-white px-2.5 py-1 rounded-md font-semibold">कॉपी</button>
+              </div>
+              <a id="upiDeepLink" href="#" class="block w-full bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold py-2 rounded-lg">
+                <i class="fa-solid fa-mobile-screen-button mr-1"></i> UPI ऐप खोलकर पेमेंट करें
+              </a>
+              <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
+            </div>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
+              <input type="radio" name="paymentMethod" value="cod" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+              <div class="flex-1">
+                <p class="text-sm font-bold text-slate-800">कैश ऑन डिलीवरी (COD)</p>
+                <p class="text-[11px] text-slate-500">सामान मिलने पर नकद या QR से भुगतान करें</p>
+              </div>
+              <i class="fa-solid fa-hand-holding-dollar text-green-600 text-lg"></i>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-white">
+        <button id="placeOrderBtn" onclick="handleOrderSubmission()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+          <span id="placeOrderBtnText">पेमेंट करें और ऑर्डर कन्फ़र्म करें</span>
+          <i class="fa-solid fa-check-circle"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Success Modal -->
+  <div id="successModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl">
+      <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-800">ऑर्डर कन्फ़र्म हो गया!</h3>
+      <p class="text-xs text-slate-500 mt-1">ऑर्डर आईडी: <strong id="successOrderId" class="text-slate-800"></strong></p>
+      <p id="successPaymentInfo" class="text-xs text-green-700 font-semibold mt-1"></p>
+
+      <div class="mt-5 space-y-2.5">
+        <a id="whatsappShareBtn" href="#" target="_blank" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md transition">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>WhatsApp पर ऑर्डर भेजें</span>
+        </a>
+        <button onclick="closeSuccessModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">
+          ठीक है
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE v10 LIVE SYNC MODULE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, onSnapshot, addDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ======= SAME FIREBASE CONFIG AS ADMIN PANEL =======
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2bhCa7KGUJTTGRvN-TXbtSBuAFso_rW4",
+      authDomain: "magnetomarket-65fd8.firebaseapp.com",
+      projectId: "magnetomarket-65fd8",
+      storageBucket: "magnetomarket-65fd8.firebasestorage.app",
+      messagingSenderId: "604571470448",
+      appId: "1:604571470448:web:76b3c444b97ea3ae6d02b5"
+    };
+
+    // ======= STORE CONFIG =======
+    const STORE_NAME = "Magnetomarket";
+    const WHATSAPP_NUMBER = "918948272174";
+    const UPI_ID = "paytm.s2zv0ua@pty";
+    const RAZORPAY_KEY_ID = "rzp_live_RRfQoEzXkePKUF";
+    const FREE_DELIVERY_THRESHOLD = 299;
+    const DELIVERY_CHARGE = 30;
+
+    // ======= FALLBACK / DEMO DATA =======
+    const DEFAULT_CATEGORIES = ["किराना", "सब्ज़ियाँ", "डेयरी", "मिठाइयाँ"];
+    const EMOJI_MAP = {
+      "किराना": "🛒",
+      "सब्ज़ियाँ": "🥬",
+      "डेयरी": "🥛",
+      "मिठाइयाँ": "🍬"
+    };
+
+    let CATEGORIES = ["सभी", ...DEFAULT_CATEGORIES];
+    let PRODUCTS = [
+      { id: "p1", name: "आशीर्वाद आटा", unit: "5 किग्रा", price: 245, category: "किराना", emoji: "🌾", inStock: true },
+      { id: "p2", name: "ताज़ा पनीर", unit: "250 ग्राम", price: 95, category: "डेयरी", emoji: "🧀", inStock: true },
+      { id: "p3", name: "फुल क्रीम दूध", unit: "1 लीटर", price: 68, category: "डेयरी", emoji: "🥛", inStock: true },
+      { id: "p4", name: "देशी घी मोतीचूर लड्डू", unit: "500 ग्राम", price: 220, category: "मिठाइयाँ", emoji: "🟠", inStock: true }
+    ];
+
+    let db = null;
+    let useFirebase = false;
+    let selectedCategory = "सभी";
+    let cart = JSON.parse(localStorage.getItem("mm_cust_cart") || "{}");
+    let orderHistory = JSON.parse(localStorage.getItem("mm_cust_orders") || "[]");
+
+    // ======= FIREBASE INIT & LIVE SYNC =======
+    function initFirebaseIfConfigured() {
+      if (!firebaseConfig.apiKey || !firebaseConfig.projectId) return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        useFirebase = true;
+        PRODUCTS = []; // demo items na dikhein, live data aane tak
+        renderProducts();
+        document.getElementById("storeSyncBadge").textContent = "Firebase Live Sync";
+
+        // Sync Categories from Admin Panel
+        onSnapshot(collection(db, "categories"), (snap) => {
+          if (!snap.empty) {
+            const catNames = snap.docs.map(d => d.data().name).filter(Boolean);
+            CATEGORIES = ["सभी", ...Array.from(new Set(catNames))];
+            if (!CATEGORIES.includes(selectedCategory)) selectedCategory = "सभी";
+            renderCategories();
+          }
+        });
+
+        // Sync Products & Stock Status from Admin Panel
+        onSnapshot(collection(db, "products"), (snap) => {
+          {
+            PRODUCTS = snap.docs.map(d => {
+              const data = d.data();
+              return {
+                id: String(data.id || d.id),
+                name: data.name || "सामान",
+                unit: data.unit || "1 unit",
+                price: Number(data.price || 0),
+                category: data.category || "किराना",
+                emoji: data.emoji || EMOJI_MAP[data.category] || "📦",
+                image: (typeof data.image === "string" && data.image.startsWith("data:image/")) ? data.image : "",
+                inStock: data.inStock !== false
+              };
+            });
+            PRODUCTS.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+            renderProducts();
+            updateCartUI();
+          }
+        }, (err) => console.error("Products sync error:", err));
+      } catch (e) {
+        console.warn("Firebase fallback to local:", e);
+      }
+    }
+
+    // ======= INIT =======
+    function init() {
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+      renderOrderHistory();
+      initFirebaseIfConfigured();
+    }
+
+    // ======= TABS =======
+    window.switchTab = function (tab) {
+      document.getElementById("storeTab").classList.toggle("hidden", tab !== "store");
+      document.getElementById("ordersTab").classList.toggle("hidden", tab !== "orders");
+      if (tab === "orders") renderOrderHistory();
+    };
+
+    // ======= CATEGORIES & PRODUCTS =======
+    function renderCategories() {
+      const container = document.getElementById("categoryChips");
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        return `
+          <button onclick="selectCategory('${cat.replace(/'/g, "\'")}')"
+            class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
+              active
+                ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
+                : 'bg-white text-slate-600 border-orange-200 hover:bg-orange-50'
+            }">
+            ${cat}
+          </button>`;
+      }).join("");
+    }
+
+    window.selectCategory = function (cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderProducts();
+    };
+
+    window.renderProducts = function () {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = PRODUCTS.filter(p => {
+        const matchCat = selectedCategory === "सभी" || p.category === selectedCategory;
+        const matchQ = p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById("productsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">कोई सामान नहीं मिला।</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const qty = cart[p.id] || 0;
+        const outOfStock = p.inStock === false;
+        return `
+          <div class="bg-white rounded-2xl border ${outOfStock ? 'border-slate-200 opacity-75' : 'border-orange-100'} p-3 shadow-sm flex flex-col justify-between relative">
+            ${outOfStock ? `<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">स्टॉक खत्म</span>` : ""}
+            <div>
+              ${p.image
+                ? `<img src="${p.image}" alt="" loading="lazy" class="w-full h-24 rounded-xl object-cover bg-orange-50 mb-2.5" />`
+                : `<div class="w-full h-24 rounded-xl bg-orange-50 flex items-center justify-center text-4xl mb-2.5">${p.emoji || EMOJI_MAP[p.category] || "📦"}</div>`}
+              <span class="text-[10px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">${p.category}</span>
+              <h3 class="text-sm font-bold text-slate-800 mt-1 leading-snug">${p.name}</h3>
+              <p class="text-[11px] text-slate-500">${p.unit}</p>
+            </div>
+            <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-50">
+              <span class="text-base font-extrabold text-slate-900">₹${p.price}</span>
+              ${outOfStock ? `
+                <button disabled class="bg-slate-200 text-slate-500 font-bold text-[11px] px-2.5 py-1.5 rounded-lg cursor-not-allowed">
+                  उपलब्ध नहीं
+                </button>
+              ` : (qty === 0 ? `
+                <button onclick="updateQty('${p.id}', 1)" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+                  जोड़ें +
+                </button>
+              ` : `
+                <div class="flex items-center bg-orange-600 text-white rounded-lg overflow-hidden">
+                  <button onclick="updateQty('${p.id}', -1)" class="px-2 py-1 text-xs font-bold hover:bg-orange-700">-</button>
+                  <span class="px-2 text-xs font-bold">${qty}</span>
+                  <button onclick="updateQty('${p.id}', 1)" class="px-2 py-1 text-xs font-bold hover:bg-orange-700">+</button>
+                </div>
+              `)}
+            </div>
+          </div>`;
+      }).join("");
+    };
+
+    // ======= CART LOGIC =======
+    window.updateQty = function (id, delta) {
+      const p = PRODUCTS.find(x => String(x.id) === String(id));
+      if (p && p.inStock === false && delta > 0) {
+        alert("यह सामान अभी स्टॉक में उपलब्ध नहीं है।");
+        return;
+      }
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      localStorage.setItem("mm_cust_cart", JSON.stringify(cart));
+      renderProducts();
+      updateCartUI();
+      if (!document.getElementById("checkoutModal").classList.contains("hidden")) {
+        renderCheckoutCart();
+      }
+    };
+
+    function getCartTotals() {
+      let itemCount = 0;
+      let subtotal = 0;
+      const items = [];
+      for (const [idStr, qty] of Object.entries(cart)) {
+        const p = PRODUCTS.find(x => String(x.id) === String(idStr));
+        if (p && p.inStock !== false) {
+          itemCount += qty;
+          subtotal += p.price * qty;
+          items.push({ ...p, qty, total: p.price * qty });
+        }
+      }
+      const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGE;
+      const grandTotal = subtotal + delivery;
+      return { itemCount, subtotal, delivery, grandTotal, items };
+    }
+
+    function updateCartUI() {
+      const { itemCount, subtotal } = getCartTotals();
+      const bar = document.getElementById("floatingCartBar");
+      if (itemCount > 0) {
+        bar.classList.remove("hidden");
+        document.getElementById("cartItemCount").textContent = itemCount;
+        document.getElementById("cartSubtotalBar").textContent = subtotal;
+      } else {
+        bar.classList.add("hidden");
+      }
+
+      const pct = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
+      document.getElementById("freeDeliveryBar").style.width = `${pct}%`;
+      document.getElementById("freeDeliveryAmt").textContent = `₹${subtotal} / ₹${FREE_DELIVERY_THRESHOLD}`;
+      const remaining = FREE_DELIVERY_THRESHOLD - subtotal;
+      document.getElementById("freeDeliveryText").textContent =
+        remaining > 0
+          ? `FREE डिलीवरी के लिए ₹${remaining} का सामान और जोड़ें!`
+          : `बधाई हो! आपको FREE होम डिलीवरी मिलेगी 🎉`;
+
+      const badge = document.getElementById("orderBadge");
+      if (orderHistory.length > 0) {
+        badge.classList.remove("hidden");
+        badge.textContent = orderHistory.length;
+      }
+    }
+
+    // ======= CHECKOUT MODAL =======
+    window.openCheckoutModal = function () {
+      if (getCartTotals().itemCount === 0) return;
+      renderCheckoutCart();
+      togglePaymentDetails();
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    };
+
+    window.closeCheckoutModal = function () {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    };
+
+    function renderCheckoutCart() {
+      const { items, subtotal, delivery, grandTotal } = getCartTotals();
+      if (items.length === 0) {
+        closeCheckoutModal();
+        return;
+      }
+
+      document.getElementById("modalCartItems").innerHTML = items.map(item => `
+        <div class="flex items-center justify-between px-3 py-2 text-sm">
+          <div>
+            <p class="font-bold text-slate-800">${item.name}</p>
+            <p class="text-[11px] text-slate-500">₹${item.price} × ${item.qty} (${item.unit})</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center border border-orange-200 rounded-lg overflow-hidden bg-white">
+              <button onclick="updateQty('${item.id}', -1)" class="px-2 py-0.5 text-orange-600 font-bold">-</button>
+              <span class="px-2 text-xs font-bold">${item.qty}</span>
+              <button onclick="updateQty('${item.id}', 1)" class="px-2 py-0.5 text-orange-600 font-bold">+</button>
+            </div>
+            <span class="font-bold text-slate-900 w-14 text-right">₹${item.total}</span>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("billSubtotal").textContent = subtotal;
+      document.getElementById("billDelivery").textContent = delivery === 0 ? "FREE" : `₹${delivery}`;
+      document.getElementById("billDelivery").className = delivery === 0 ? "font-bold text-green-600" : "font-semibold text-slate-800";
+      document.getElementById("billGrandTotal").textContent = grandTotal;
+
+      document.getElementById("upiBoxAmount").textContent = grandTotal;
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(STORE_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Magnetomarket Order")}`;
+      document.getElementById("upiDeepLink").href = upiUrl;
+      document.getElementById("upiQrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+    }
+
+    window.togglePaymentDetails = function () {
+      const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+      document.getElementById("directUpiBox").classList.toggle("hidden", method !== "upi");
+      const btnText = document.getElementById("placeOrderBtnText");
+      if (method === "razorpay") btnText.textContent = "Razorpay से सुरक्षित पेमेंट करें";
+      else if (method === "upi") btnText.textContent = "पेमेंट हो गया — ऑर्डर कन्फ़र्म करें";
+      else btnText.textContent = "कैश ऑन डिलीवरी ऑर्डर कन्फ़र्म करें";
+    };
+
+    window.copyUpiId = function () {
+      navigator.clipboard.writeText(UPI_ID);
+      alert("UPI ID कॉपी हो गया: " + UPI_ID);
+    };
+
+    // ======= ORDER SUBMISSION & RAZORPAY =======
+    window.handleOrderSubmission = function () {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const slot = document.getElementById("deliverySlot").value;
+      const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+      if (!name || !phone || !address) {
+        alert("कृपया नाम, मोबाइल नंबर और पूरा पता भरें।");
+        return;
+      }
+
+      const totals = getCartTotals();
+      const orderId = "MM-" + Math.floor(100000 + Math.random() * 900000);
+
+      if (method === "razorpay") {
+        if (typeof Razorpay === "undefined") {
+          alert("Razorpay लोड नहीं हो पाया। कृपया इंटरनेट जांचें या दूसरा पेमेंट तरीका चुनें।");
+          return;
+        }
+        const options = {
+          key: RAZORPAY_KEY_ID,
+          amount: totals.grandTotal * 100,
+          currency: "INR",
+          name: "MAGNETO MARKET",
+          description: `Order ${orderId} (${totals.itemCount} items)`,
+          prefill: { name, contact: phone },
+          notes: { order_id: orderId, address, slot },
+          theme: { color: "#ea580c" },
+          handler: function (response) {
+            finalizeOrder({
+              orderId, name, phone, address, slot,
+              method: "Razorpay (Online Paid)",
+              paymentRef: response.razorpay_payment_id || "",
+              totals
+            });
+          }
+        };
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", function (resp) {
+          alert("पेमेंट पूरा नहीं हो सका: " + (resp.error.description || "कृपया दोबारा कोशिश करें।"));
+        });
+        rzp.open();
+      } else if (method === "upi") {
+        const utr = document.getElementById("upiUtr").value.trim();
+        finalizeOrder({
+          orderId, name, phone, address, slot,
+          method: `Direct UPI (${UPI_ID})`,
+          paymentRef: utr || "UTR दिया नहीं गया",
+          totals
+        });
+      } else {
+        finalizeOrder({
+          orderId, name, phone, address, slot,
+          method: "Cash on Delivery (COD)",
+          paymentRef: "",
+          totals
+        });
+      }
+    };
+
+    async function finalizeOrder(orderData) {
+      const itemsSummary = orderData.totals.items.map(i => `${i.name} × ${i.qty}`).join(", ");
+      const record = {
+        id: orderData.orderId,
+        date: new Date().toLocaleString("hi-IN"),
+        name: orderData.name,
+        phone: orderData.phone,
+        address: orderData.address,
+        slot: orderData.slot,
+        method: orderData.method,
+        paymentRef: orderData.paymentRef,
+        items: orderData.totals.items,
+        itemsSummary,
+        subtotal: orderData.totals.subtotal,
+        delivery: orderData.totals.delivery,
+        grandTotal: orderData.totals.grandTotal
+      };
+
+      // Save to Firebase Firestore (syncs instantly to Admin Panel)
+      if (useFirebase && db) {
+        try {
+          await addDoc(collection(db, "orders"), {
+            id: record.id,
+            name: record.name,
+            phone: record.phone,
+            address: record.address,
+            slot: record.slot,
+            itemsSummary: record.itemsSummary,
+            items: record.items,
+            total: record.grandTotal,
+            status: "पेंडिंग",
+            payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method,
+            createdAt: Date.now(),
+            ts: serverTimestamp()
+          });
+        } catch (err) {
+          console.error("Order Firestore save error:", err);
+        }
+      }
+
+      orderHistory.unshift(record);
+      localStorage.setItem("mm_cust_orders", JSON.stringify(orderHistory));
+
+      // Also save locally for Admin Panel Demo testing on same browser
+      const adminOrders = JSON.parse(localStorage.getItem("mm_admin_orders") || "[]");
+      adminOrders.unshift({
+        id: record.id,
+        name: record.name,
+        phone: record.phone,
+        address: record.address,
+        itemsSummary: record.itemsSummary,
+        total: record.grandTotal,
+        status: "पेंडिंग",
+        payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method
+      });
+      localStorage.setItem("mm_admin_orders", JSON.stringify(adminOrders));
+
+      cart = {};
+      localStorage.setItem("mm_cust_cart", JSON.stringify(cart));
+      renderProducts();
+      updateCartUI();
+      closeCheckoutModal();
+
+      let msg = `🛒 *नया ऑर्डर — Magnetomarket*\n`;
+      msg += `ऑर्डर आईडी: ${record.id}\n`;
+      msg += `नाम: ${record.name}\nफ़ोन: ${record.phone}\nपता: ${record.address}\nस्लॉट: ${record.slot}\n\n`;
+      msg += `*सामान की लिस्ट:*\n`;
+      record.items.forEach(i => {
+        msg += `• ${i.name} (${i.unit}) × ${i.qty} = ₹${i.total}\n`;
+      });
+      msg += `\nसामान कुल: ₹${record.subtotal}\nडिलीवरी: ${record.delivery === 0 ? "FREE" : "₹" + record.delivery}\n*कुल राशि: ₹${record.grandTotal}*\n`;
+      msg += `पेमेंट: ${record.method}`;
+      if (record.paymentRef) msg += `\nपेमेंट Ref/ID: ${record.paymentRef}`;
+
+      document.getElementById("successOrderId").textContent = record.id;
+      document.getElementById("successPaymentInfo").textContent = record.paymentRef
+        ? `पेमेंट ID: ${record.paymentRef}`
+        : record.method;
+      document.getElementById("whatsappShareBtn").href =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+
+      document.getElementById("successModal").classList.remove("hidden");
+    }
+
+    window.closeSuccessModal = function () {
+      document.getElementById("successModal").classList.add("hidden");
+      switchTab("orders");
+    };
+
+    // ======= ORDER HISTORY =======
+    function renderOrderHistory() {
+      const container = document.getElementById("ordersList");
+      if (!orderHistory.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-orange-100 text-slate-400 text-sm">अभी तक कोई ऑर्डर नहीं किया गया है।</div>`;
+        return;
+      }
+
+      container.innerHTML = orderHistory.map((o, idx) => `
+        <div class="bg-white rounded-2xl border border-orange-100 p-4 shadow-sm space-y-2">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-sm font-extrabold text-slate-800">${o.id}</p>
+              <p class="text-[11px] text-slate-500">${o.date}</p>
+            </div>
+            <span class="text-sm font-extrabold text-orange-600">₹${o.grandTotal}</span>
+          </div>
+          <p class="text-xs text-slate-600">${o.items.map(i => `${i.name} × ${i.qty}`).join(", ")}</p>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+            <span class="font-semibold text-green-700">${o.method}${o.paymentRef ? ` (${o.paymentRef})` : ""}</span>
+            <button onclick="reorder(${idx})" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold px-3 py-1 rounded-lg transition">
+              फिर से ऑर्डर करें
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.reorder = function (idx) {
+      const order = orderHistory[idx];
+      if (!order) return;
+      order.items.forEach(item => {
+        cart[item.id] = (cart[item.id] || 0) + item.qty;
+      });
+      localStorage.setItem("mm_cust_cart", JSON.stringify(cart));
+      renderProducts();
+      updateCartUI();
+      switchTab("store");
+      openCheckoutModal();
+    };
+
+    init();
+  </script>
+</body>
+</html>
