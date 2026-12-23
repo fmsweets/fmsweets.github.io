@@ -83,6 +83,9 @@
           <button id="tabProductsBtn" onclick="switchAdminTab('products')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
             <i class="fa-solid fa-boxes-stacked mr-1"></i> सामान मैनेज करें
           </button>
+          <button id="tabFooterBtn" onclick="switchAdminTab('footer')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
+            <i class="fa-solid fa-link mr-1"></i> फुटर / सेटिंग
+          </button>
         </div>
       </div>
     </header>
@@ -208,6 +211,37 @@
 
         <!-- Separate Product List (No horizontal squeeze + 3-dot action menu) -->
         <div id="productsListContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- FOOTER / SETTINGS (owner only) -->
+      <section id="footerSection" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-extrabold text-slate-800">ग्राहक ऐप का फुटर</h2>
+          <p class="text-xs text-slate-500 mt-1">यहाँ जो बदलोगे, "सेव करें" दबाते ही ग्राहकों के ऐप/वेबसाइट के सबसे नीचे अपने आप बदल जाएगा।</p>
+
+          <h3 class="text-sm font-bold text-slate-700 mt-5">पॉलिसी / ज़रूरी लिंक</h3>
+          <div id="footerLinksList" class="space-y-2 mt-2"></div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button onclick="addFooterLink()" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold">+ नया लिंक</button>
+            <button onclick="fillDefaultFooterLinks()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">डिफ़ॉल्ट 5 पॉलिसी लिंक भरें</button>
+          </div>
+
+          <h3 class="text-sm font-bold text-slate-700 mt-5">संपर्क जानकारी (फुटर में दिखेगी)</h3>
+          <div class="grid sm:grid-cols-2 gap-3 mt-2">
+            <input id="footerPhone" oninput="updateFooterField('phone', this.value)" placeholder="फ़ोन नंबर (जैसे +91 98765 43210)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <input id="footerEmail" oninput="updateFooterField('email', this.value)" placeholder="ईमेल" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <textarea id="footerAddress" oninput="updateFooterField('address', this.value)" rows="2" placeholder="पता (दुकान का पता)" class="mt-3 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+
+          <h3 class="text-sm font-bold text-slate-700 mt-5">सबसे नीचे की लाइन</h3>
+          <input id="footerCopyright" oninput="updateFooterField('copyright', this.value)" placeholder="© {year} Magneto Market. सर्वाधिकार सुरक्षित।" class="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">{year} लिखोगे तो वहाँ अपने आप मौजूदा साल आ जाएगा।</p>
+
+          <div class="flex items-center gap-3 mt-5">
+            <button onclick="saveFooter()" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-extrabold">सेव करें</button>
+            <span id="footerSaveStatus" class="text-xs font-semibold text-slate-500"></span>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -358,7 +392,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp
+      getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, doc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -432,6 +466,94 @@
       localStorage.setItem("mm_admin_categories", JSON.stringify(categories));
     }
 
+
+    // ======= FOOTER SETTINGS (live sync: settings/footer) =======
+    const DEFAULT_FOOTER_LINKS = [
+      { label: "संपर्क करें (Contact Us)", url: "https://magneto-market.github.io/policies.html#contact" },
+      { label: "शिपिंग पॉलिसी (Shipping Policy)", url: "https://magneto-market.github.io/policies.html#shipping" },
+      { label: "नियम व शर्तें (Terms and Conditions)", url: "https://magneto-market.github.io/policies.html#terms" },
+      { label: "कैंसिलेशन व रिफंड (Cancellations and Refunds)", url: "https://magneto-market.github.io/policies.html#refund" },
+      { label: "प्राइवेसी पॉलिसी (Privacy Policy)", url: "https://magneto-market.github.io/policies.html#privacy" }
+    ];
+    const DEFAULT_COPYRIGHT = "© {year} Magneto Market. सर्वाधिकार सुरक्षित।";
+    let footerCfg = { links: [], phone: "", email: "", address: "", copyright: "" };
+    let footerDirty = false;
+
+    const escAttr = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+    function fillFooterFields() {
+      document.getElementById("footerPhone").value = footerCfg.phone;
+      document.getElementById("footerEmail").value = footerCfg.email;
+      document.getElementById("footerAddress").value = footerCfg.address;
+      document.getElementById("footerCopyright").value = footerCfg.copyright;
+    }
+
+    function renderFooterForm() {
+      const box = document.getElementById("footerLinksList");
+      box.innerHTML = footerCfg.links.map((l, i) => `
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <input value="${escAttr(l.label)}" oninput="updateFooterLink(${i}, 'label', this.value)" placeholder="नाम (जैसे Privacy Policy)" class="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          <input value="${escAttr(l.url)}" oninput="updateFooterLink(${i}, 'url', this.value)" placeholder="https://..." class="flex-[2] min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          <div class="flex gap-1">
+            <button onclick="moveFooterLink(${i}, -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600" aria-label="ऊपर">↑</button>
+            <button onclick="moveFooterLink(${i}, 1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600" aria-label="नीचे">↓</button>
+            <button onclick="removeFooterLink(${i})" class="w-8 h-8 rounded-lg bg-white border border-red-200 text-red-500" aria-label="हटाएँ"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`).join("") || '<p class="text-xs text-slate-400">कोई लिंक नहीं है।</p>';
+    }
+
+    function markFooterDirty() {
+      footerDirty = true;
+      document.getElementById("footerSaveStatus").textContent = "बदलाव सेव नहीं हुए — सेव करें दबाएँ";
+    }
+
+    window.updateFooterLink = function (i, field, value) { footerCfg.links[i][field] = value; markFooterDirty(); };
+    window.updateFooterField = function (field, value) { footerCfg[field] = value; markFooterDirty(); };
+    window.addFooterLink = function () { footerCfg.links.push({ label: "", url: "https://" }); markFooterDirty(); renderFooterForm(); };
+    window.removeFooterLink = function (i) { footerCfg.links.splice(i, 1); markFooterDirty(); renderFooterForm(); };
+    window.moveFooterLink = function (i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= footerCfg.links.length) return;
+      [footerCfg.links[i], footerCfg.links[j]] = [footerCfg.links[j], footerCfg.links[i]];
+      markFooterDirty();
+      renderFooterForm();
+    };
+    window.fillDefaultFooterLinks = function () {
+      footerCfg.links = DEFAULT_FOOTER_LINKS.map(l => ({ ...l }));
+      markFooterDirty();
+      renderFooterForm();
+    };
+
+    window.saveFooter = async function () {
+      const status = document.getElementById("footerSaveStatus");
+      if (!db || !auth || !auth.currentUser) return alert("पहले लॉगिन करें (Firebase जुड़ा होना चाहिए)।");
+      const links = footerCfg.links
+        .map(l => ({ label: l.label.trim(), url: l.url.trim() }))
+        .filter(l => l.label || l.url);
+      for (const l of links) {
+        if (!l.label) return alert("हर लिंक का नाम लिखें।");
+        if (!/^(https?:\/\/|tel:|mailto:)/i.test(l.url)) return alert('"' + l.label + '" का लिंक https:// (या tel: / mailto:) से शुरू होना चाहिए।');
+      }
+      const data = {
+        links,
+        phone: footerCfg.phone.trim(),
+        email: footerCfg.email.trim(),
+        address: footerCfg.address.trim(),
+        copyright: footerCfg.copyright.trim(),
+        updatedAt: serverTimestamp()
+      };
+      status.textContent = "सेव हो रहा है...";
+      try {
+        await setDoc(doc(db, "settings", "footer"), data);
+        footerDirty = false;
+        status.textContent = "✓ सेव हो गया — ग्राहकों के ऐप में दिखने लगा";
+      } catch (e) {
+        console.error(e);
+        status.textContent = "";
+        alert("सेव नहीं हुआ: " + (e.code || e.message) + "\n(Firestore rules में settings का नियम जोड़ा है या नहीं जाँचें)");
+      }
+    };
+
     // ======= FIREBASE AUTH + LIVE SYNC =======
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
       const app = initializeApp(firebaseConfig);
@@ -456,6 +578,17 @@
         renderProductsTable();
       }, onErr));
 
+      unsubs.push(onSnapshot(doc(db, "settings", "footer"), (snap) => {
+        if (footerDirty) return; // aap kuch likh rahe ho to beech mein mat badlo
+        const d = snap.exists() ? snap.data() : { links: DEFAULT_FOOTER_LINKS, copyright: DEFAULT_COPYRIGHT };
+        footerCfg = {
+          links: Array.isArray(d.links) ? d.links.map(l => ({ label: String(l.label || ""), url: String(l.url || "") })) : [],
+          phone: d.phone || "", email: d.email || "", address: d.address || "", copyright: d.copyright || ""
+        };
+        fillFooterFields();
+        renderFooterForm();
+      }, onErr));
+
       unsubs.push(onSnapshot(collection(db, "categories"), (snap) => {
         if (!snap.empty) {
           categories = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
@@ -476,6 +609,7 @@
       document.getElementById("adminApp").classList.remove("hidden");
       document.getElementById("roleBadge").textContent = currentRole === "owner" ? "Owner" : "Delivery Staff";
       document.getElementById("tabProductsBtn").classList.toggle("hidden", currentRole !== "owner");
+      document.getElementById("tabFooterBtn").classList.toggle("hidden", currentRole !== "owner");
 
       // Live mode mein demo data na dikhe
       orders = [];
@@ -557,16 +691,18 @@
     };
 
     window.switchAdminTab = function (tab) {
-      const isOrders = tab === "orders";
-      document.getElementById("ordersSection").classList.toggle("hidden", !isOrders);
-      document.getElementById("productsSection").classList.toggle("hidden", isOrders || currentRole !== "owner");
-
-      document.getElementById("tabOrdersBtn").className = isOrders
-        ? "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400"
-        : "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
-      document.getElementById("tabProductsBtn").className = !isOrders
-        ? "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400"
-        : "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+      if ((tab === "products" || tab === "footer") && currentRole !== "owner") tab = "orders";
+      const map = {
+        orders: ["ordersSection", "tabOrdersBtn"],
+        products: ["productsSection", "tabProductsBtn"],
+        footer: ["footerSection", "tabFooterBtn"]
+      };
+      const on = "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400";
+      const off = "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+      Object.entries(map).forEach(([k, [sec, btn]]) => {
+        document.getElementById(sec).classList.toggle("hidden", k !== tab);
+        document.getElementById(btn).className = k === tab ? on : off;
+      });
     };
 
     window.setOrderFilter = function (filter) {
