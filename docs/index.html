@@ -263,7 +263,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, onSnapshot, addDoc, serverTimestamp
+      getFirestore, collection, doc, onSnapshot, addDoc, getDoc, updateDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ======= SAME FIREBASE CONFIG AS ADMIN PANEL =======
@@ -363,6 +363,8 @@
         useFirebase = true;
         PRODUCTS = []; // demo items na dikhein, live data aane tak
         renderProducts();
+        refreshOrderStatuses();
+        setInterval(() => { if (!document.hidden) refreshOrderStatuses(); }, 60000);
         document.getElementById("storeSyncBadge").textContent = "Firebase Live Sync";
 
         // Sync Footer (links, contact, copyright) from Admin Panel
@@ -422,7 +424,7 @@
     window.switchTab = function (tab) {
       document.getElementById("storeTab").classList.toggle("hidden", tab !== "store");
       document.getElementById("ordersTab").classList.toggle("hidden", tab !== "orders");
-      if (tab === "orders") renderOrderHistory();
+      if (tab === "orders") { renderOrderHistory(); refreshOrderStatuses(); }
     };
 
     // ======= CATEGORIES & PRODUCTS =======
@@ -698,13 +700,14 @@
         itemsSummary,
         subtotal: orderData.totals.subtotal,
         delivery: orderData.totals.delivery,
-        grandTotal: orderData.totals.grandTotal
+        grandTotal: orderData.totals.grandTotal,
+        status: "पेंडिंग"
       };
 
       // Save to Firebase Firestore (syncs instantly to Admin Panel)
       if (useFirebase && db) {
         try {
-          await addDoc(collection(db, "orders"), {
+          const orderRef = await addDoc(collection(db, "orders"), {
             id: record.id,
             name: record.name,
             phone: record.phone,
@@ -718,6 +721,7 @@
             createdAt: Date.now(),
             ts: serverTimestamp()
           });
+          record.docId = orderRef.id; // isi se ग्राहक अपना ऑर्डर कैंसिल / स्टेटस देख पाएगा
         } catch (err) {
           console.error("Order Firestore save error:", err);
         }
@@ -773,6 +777,58 @@
     };
 
     // ======= ORDER HISTORY =======
+    const FINAL_ORDER_STATUSES = ["डिलीवर हो गया", "कैंसिल"];
+
+    function orderStatusBadge(st) {
+      if (!st) return "";
+      const cls = st === "कैंसिल" ? "bg-red-50 text-red-700 border-red-200"
+        : st === "डिलीवर हो गया" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : st === "रास्ते में" ? "bg-violet-50 text-violet-700 border-violet-200"
+        : st === "पैक हो गया" ? "bg-sky-50 text-sky-700 border-sky-200"
+        : "bg-amber-50 text-amber-700 border-amber-200";
+      return `<span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cls}">${st}</span>`;
+    }
+
+    async function refreshOrderStatuses() {
+      if (!useFirebase || !db) return;
+      const targets = orderHistory.filter(o => o.docId && !FINAL_ORDER_STATUSES.includes(o.status)).slice(0, 10);
+      if (!targets.length) return;
+      let changed = false;
+      await Promise.all(targets.map(async (o) => {
+        try {
+          const snap = await getDoc(doc(db, "orders", o.docId));
+          if (snap.exists() && snap.data().status && snap.data().status !== o.status) {
+            o.status = snap.data().status;
+            changed = true;
+          }
+        } catch (e) { /* offline ya rules — chhod do */ }
+      }));
+      if (changed) {
+        localStorage.setItem("mm_cust_orders", JSON.stringify(orderHistory));
+        renderOrderHistory();
+      }
+    }
+
+    window.cancelMyOrder = async function (idx) {
+      const o = orderHistory[idx];
+      if (!o || !o.docId || !useFirebase || !db) return;
+      if (!confirm("क्या आप यह ऑर्डर कैंसिल करना चाहते हैं?")) return;
+      try {
+        await updateDoc(doc(db, "orders", o.docId), { status: "कैंसिल", cancelledBy: "customer", cancelledAt: Date.now() });
+        o.status = "कैंसिल";
+        localStorage.setItem("mm_cust_orders", JSON.stringify(orderHistory));
+        renderOrderHistory();
+        const paidOnline = /razorpay|upi/i.test(o.method || "");
+        alert(paidOnline
+          ? "ऑर्डर कैंसिल हो गया। आपने ऑनलाइन भुगतान किया था, रिफंड 5–7 कार्य दिवस में आपके खाते में आ जाएगा।"
+          : "ऑर्डर कैंसिल हो गया।");
+      } catch (e) {
+        console.error(e);
+        alert("अभी कैंसिल नहीं हो पाया — शायद ऑर्डर आगे बढ़ चुका है। कृपया दुकान को WhatsApp/फ़ोन करें।");
+        refreshOrderStatuses();
+      }
+    };
+
     function renderOrderHistory() {
       const container = document.getElementById("ordersList");
       if (!orderHistory.length) {
@@ -780,24 +836,34 @@
         return;
       }
 
-      container.innerHTML = orderHistory.map((o, idx) => `
-        <div class="bg-white rounded-2xl border border-orange-100 p-4 shadow-sm space-y-2">
+      container.innerHTML = orderHistory.map((o, idx) => {
+        const st = o.status || "";
+        const isFinal = FINAL_ORDER_STATUSES.includes(st);
+        const canCancel = !!o.docId && (st === "पेंडिंग" || st === "पैक हो गया");
+        const waHelp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`नमस्ते, मेरे ऑर्डर ${o.id} के बारे में बात करनी है।`)}`;
+        return `
+        <div class="bg-white rounded-2xl border border-orange-100 p-4 shadow-sm space-y-2 ${st === "कैंसिल" ? "opacity-70" : ""}">
           <div class="flex items-start justify-between">
             <div>
               <p class="text-sm font-extrabold text-slate-800">${o.id}</p>
               <p class="text-[11px] text-slate-500">${o.date}</p>
+              ${orderStatusBadge(st)}
             </div>
-            <span class="text-sm font-extrabold text-orange-600">₹${o.grandTotal}</span>
+            <span class="text-sm font-extrabold text-orange-600 ${st === "कैंसिल" ? "line-through" : ""}">₹${o.grandTotal}</span>
           </div>
           <p class="text-xs text-slate-600">${o.items.map(i => `${i.name} × ${i.qty}`).join(", ")}</p>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
             <span class="font-semibold text-green-700">${o.method}${o.paymentRef ? ` (${o.paymentRef})` : ""}</span>
-            <button onclick="reorder(${idx})" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold px-3 py-1 rounded-lg transition">
-              फिर से ऑर्डर करें
-            </button>
+            <div class="flex items-center gap-1.5">
+              ${canCancel ? `<button onclick="cancelMyOrder(${idx})" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1 rounded-lg transition">ऑर्डर कैंसिल करें</button>` : ""}
+              ${(!isFinal && !canCancel) ? `<a href="${waHelp}" target="_blank" rel="noopener" class="bg-green-50 hover:bg-green-100 text-green-700 font-bold px-3 py-1 rounded-lg transition">WhatsApp पर बात करें</a>` : ""}
+              <button onclick="reorder(${idx})" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold px-3 py-1 rounded-lg transition">
+                फिर से ऑर्डर करें
+              </button>
+            </div>
           </div>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
     }
 
     window.reorder = function (idx) {

@@ -120,6 +120,11 @@
             <button onclick="setOrderFilter('पैक हो गया')" data-filter="पैक हो गया" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">पैक हो गया</button>
             <button onclick="setOrderFilter('रास्ते में')" data-filter="रास्ते में" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">रास्ते में</button>
             <button onclick="setOrderFilter('डिलीवर हो गया')" data-filter="डिलीवर हो गया" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">डिलीवर हो गया</button>
+            <button onclick="setOrderFilter('कैंसिल')" data-filter="कैंसिल" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">कैंसिल</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportOrdersCsv()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">📥 CSV</button>
+            <button id="bulkDeleteBtn" onclick="deleteFinishedOrders()" class="hidden px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 border border-red-200 text-red-600 hover:bg-red-100"></button>
           </div>
         </div>
 
@@ -392,7 +397,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, doc, serverTimestamp
+      getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, doc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -720,11 +725,16 @@
       document.getElementById("kpiTotalOrders").textContent = orders.length;
       document.getElementById("kpiPendingOrders").textContent = orders.filter(o => o.status === "पेंडिंग" || o.status === "पैक हो गया").length;
       document.getElementById("kpiDeliveredOrders").textContent = orders.filter(o => o.status === "डिलीवर हो गया").length;
-      const rev = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const rev = orders.filter(o => o.status !== "कैंसिल").reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById("kpiRevenue").textContent = "₹" + rev;
     }
 
     function renderOrders() {
+      const finishedCount = orders.filter(o => FINAL_STATUSES.includes(o.status)).length;
+      const bulkBtn = document.getElementById("bulkDeleteBtn");
+      bulkBtn.classList.toggle("hidden", currentRole !== "owner" || !finishedCount);
+      bulkBtn.textContent = `🗑 पूरे/कैंसिल ऑर्डर हटाएँ (${finishedCount})`;
+
       const list = orders.filter(o => {
         if (currentRole === "staff" && o.status === "पेंडिंग") return false;
         if (orderFilter !== "ALL" && o.status !== orderFilter) return false;
@@ -738,8 +748,11 @@
       }
 
       container.innerHTML = list.map(o => {
+        const isCancelled = o.status === "कैंसिल";
+        const isDone = o.status === "डिलीवर हो गया";
+        const key = o.docId || o.id;
         const nextIdx = STATUS_FLOW.indexOf(o.status) + 1;
-        const nextStatus = STATUS_FLOW[nextIdx];
+        const nextStatus = (isCancelled || isDone) ? null : STATUS_FLOW[nextIdx];
         const waMsg = encodeURIComponent(`नमस्ते ${o.name}, Magnetomarket से आपका ऑर्डर (${o.id}) का स्टेटस "${o.status}" है। कुल राशि: ₹${o.total}`);
         return `
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
@@ -749,9 +762,10 @@
                 <h3 class="text-sm font-bold text-slate-900">${o.name} • ${o.phone}</h3>
                 <p class="text-xs text-slate-500">${o.address}</p>
               </div>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${o.status}</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${statusBadgeClass(o.status)}">${o.status}</span>
             </div>
             <p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-xl">${o.itemsSummary || ""}</p>
+            ${isCancelled && o.cancelledBy === "customer" ? `<p class="text-[11px] font-bold text-red-600">⚠️ ग्राहक ने खुद कैंसिल किया</p>` : ""}
             <div class="flex items-center justify-between pt-2 border-t border-slate-100">
               <span class="text-sm font-extrabold text-slate-900">₹${o.total} <span class="text-[11px] font-normal text-slate-500">(${o.payment || "COD"})</span></span>
               <div class="flex items-center gap-2">
@@ -759,26 +773,102 @@
                   <i class="fa-brands fa-whatsapp"></i>
                 </a>
                 ${nextStatus ? `
-                  <button onclick="updateOrderStatus('${o.docId || o.id}', '${nextStatus}')" class="bg-slate-900 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                  <button onclick="updateOrderStatus('${key}', '${nextStatus}')" class="bg-slate-900 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
                     → ${nextStatus}
                   </button>
-                ` : `<span class="text-xs font-bold text-emerald-600">पूरा हुआ</span>`}
+                ` : (isCancelled ? `<span class="text-xs font-bold text-red-600">कैंसिल हुआ</span>` : `<span class="text-xs font-bold text-emerald-600">पूरा हुआ</span>`)}
+                ${(!isDone && !isCancelled) ? `<button onclick="cancelOrder('${key}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg text-xs font-bold">कैंसिल</button>` : ""}
+                ${((isDone || isCancelled) && currentRole === "owner") ? `<button onclick="deleteOrder('${key}')" title="ऑर्डर हटाएँ" class="bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-trash"></i></button>` : ""}
               </div>
             </div>
           </div>`;
       }).join("");
     }
 
-    window.updateOrderStatus = async function (idOrDoc, newStatus) {
+    const FINAL_STATUSES = ["डिलीवर हो गया", "कैंसिल"];
+
+    function statusBadgeClass(st) {
+      if (st === "कैंसिल") return "bg-red-50 text-red-700 border-red-200";
+      if (st === "डिलीवर हो गया") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      if (st === "रास्ते में") return "bg-violet-50 text-violet-700 border-violet-200";
+      if (st === "पैक हो गया") return "bg-sky-50 text-sky-700 border-sky-200";
+      return "bg-amber-50 text-amber-700 border-amber-200";
+    }
+
+    window.updateOrderStatus = async function (idOrDoc, newStatus, extra = {}) {
       if (useFirebase && db) {
-        await updateDoc(doc(db, "orders", idOrDoc), { status: newStatus });
+        try {
+          await updateDoc(doc(db, "orders", idOrDoc), { status: newStatus, ...extra });
+        } catch (e) {
+          console.error(e);
+          alert("बदल नहीं पाया: " + (e.code || e.message) + "\n(लॉगिन और Firestore rules जाँचें)");
+        }
       } else {
         const target = orders.find(o => (o.docId || o.id) === idOrDoc);
-        if (target) target.status = newStatus;
+        if (target) Object.assign(target, { status: newStatus }, extra);
         saveLocal();
         renderOrders();
         updateKPIs();
       }
+    };
+
+    window.cancelOrder = async function (key) {
+      if (!confirm("इस ऑर्डर को कैंसिल करें?\n\nअगर ग्राहक ने ऑनलाइन पेमेंट किया है तो रिफंड Razorpay डैशबोर्ड से अलग से करना होगा।")) return;
+      await window.updateOrderStatus(key, "कैंसिल", { cancelledBy: currentRole || "admin", cancelledAt: Date.now() });
+    };
+
+    window.deleteOrder = async function (key) {
+      if (currentRole !== "owner") return alert("ऑर्डर सिर्फ़ Owner हटा सकता है।");
+      if (!confirm("इस ऑर्डर को हमेशा के लिए हटाएँ?\n(हटाने के बाद यह कुल ऑर्डर/कमाई के हिसाब में भी नहीं गिना जाएगा।)")) return;
+      if (useFirebase && db) {
+        try { await deleteDoc(doc(db, "orders", key)); }
+        catch (e) { console.error(e); alert("हट नहीं पाया: " + (e.code || e.message)); }
+      } else {
+        orders = orders.filter(o => (o.docId || o.id) !== key);
+        saveLocal();
+        renderOrders();
+        updateKPIs();
+      }
+    };
+
+    window.deleteFinishedOrders = async function () {
+      if (currentRole !== "owner") return;
+      const targets = orders.filter(o => FINAL_STATUSES.includes(o.status));
+      if (!targets.length) return;
+      if (!confirm(`${targets.length} पूरे (डिलीवर) और कैंसिल ऑर्डर हमेशा के लिए हटाएँ?\n\nहटाने से पहले "📥 CSV" से रिकॉर्ड डाउनलोड कर लेना बेहतर है, क्योंकि हटे हुए ऑर्डर कुल कमाई में नहीं गिने जाएँगे।`)) return;
+      if (useFirebase && db) {
+        try {
+          for (let i = 0; i < targets.length; i += 400) {
+            const batch = writeBatch(db);
+            targets.slice(i, i + 400).forEach(o => batch.delete(doc(db, "orders", o.docId)));
+            await batch.commit();
+          }
+        } catch (e) { console.error(e); alert("कुछ ऑर्डर नहीं हट पाए: " + (e.code || e.message)); }
+      } else {
+        orders = orders.filter(o => !FINAL_STATUSES.includes(o.status));
+        saveLocal();
+        renderOrders();
+        updateKPIs();
+      }
+    };
+
+    window.exportOrdersCsv = function () {
+      if (!orders.length) return alert("अभी कोई ऑर्डर नहीं है।");
+      const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const rows = [["ऑर्डर ID", "तारीख", "नाम", "फ़ोन", "पता", "सामान", "कुल (₹)", "पेमेंट", "स्टेटस"]];
+      orders.forEach(o => rows.push([
+        o.id, o.createdAt ? new Date(o.createdAt).toLocaleString("en-IN") : "", o.name, o.phone, o.address,
+        o.itemsSummary, o.total, o.payment, o.status
+      ]));
+      const csv = "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "magneto-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
     };
 
     window.openManualOrderModal = function () {
