@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Magnetomarket - होम डिलीवरी</title>
+  <title>Magneto Market - तेज़ होम डिलीवरी</title>
+  <meta name="theme-color" content="#0f766e" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
@@ -12,82 +13,121 @@
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+
+    /* Original Magneto Market Theme (Inspired by quick-commerce UX, NO Blinkit copy) */
+    :root {
+      --mm-primary: #0f766e;      /* Fresh Market Teal */
+      --mm-primary-dark: #115e59;
+      --mm-primary-soft: #ccfbf1;
+      --mm-accent: #d97706;       /* Warm Amber */
+      --mm-bg: #f3f6f8;           /* Clean soft grey-blue canvas */
+      --mm-card: #ffffff;
+      --mm-text: #0f172a;
+      --mm-muted: #64748b;
+      --mm-border: #e2e8f0;
+    }
+
     body {
-      font-family: 'Noto Sans Devanagari', sans-serif;
-      background-color: #fff8f1;
+      font-family: 'Noto Sans Devanagari', system-ui, sans-serif;
+      background-color: var(--mm-bg);
+      color: var(--mm-text);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .mm-btn-primary {
+      background-color: var(--mm-primary);
+      color: #ffffff;
+    }
+    .mm-btn-primary:hover {
+      background-color: var(--mm-primary-dark);
+    }
+    .mm-add-btn {
+      border: 1.5px solid var(--mm-primary);
+      color: var(--mm-primary);
+      background-color: #f0fdfa;
+    }
+    .mm-add-btn:hover {
+      background-color: var(--mm-primary);
+      color: #ffffff;
+    }
+    .mm-tab-active {
+      color: var(--mm-primary);
+      border-bottom: 2.5px solid var(--mm-primary);
+      font-weight: 800;
+    }
   </style>
 </head>
-<body class="text-slate-800 pb-24">
+<body class="pb-28">
 
-  <!-- Header -->
-  <header class="sticky top-0 z-40 bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 bg-white text-orange-600 rounded-full flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-cart-shopping text-lg"></i>
+  <!-- Clean Minimal Header -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-sm" style="background: linear-gradient(135deg, var(--mm-primary), #14b8a6);">
+            <i class="fa-solid fa-basket-shopping text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-extrabold tracking-tight text-slate-900">MAGNETO MARKET</h1>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Basti Express</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium">
+              ताज़ा किराना, डेयरी व मिठाइयाँ • <span id="storeSyncBadge" class="font-bold text-teal-700">Demo (Local)</span>
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg font-extrabold leading-tight tracking-wide">MAGNETO MARKET</h1>
-          <p class="text-[11px] text-orange-100 font-medium">
-            ताज़ा किराना, सब्ज़ियाँ व मिठाइयाँ • <span id="storeSyncBadge" class="font-bold text-amber-200">Demo (Local)</span>
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button onclick="switchTab('orders')" class="relative bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition">
+        <button onclick="switchTab('orders')" class="relative bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition border border-slate-200">
           <i class="fa-solid fa-receipt"></i>
           <span>ऑर्डर</span>
-          <span id="orderBadge" class="hidden bg-white text-orange-600 text-[10px] font-bold px-1.5 rounded-full">0</span>
+          <span id="orderBadge" class="hidden bg-teal-700 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
         </button>
+      </div>
+
+      <!-- Sticky Search Bar -->
+      <div class="relative mt-2.5">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          id="searchInput"
+          oninput="renderProducts()"
+          placeholder="सामान खोजें (दूध, पनीर, लड्डू, आटा)..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 text-sm transition"
+        />
       </div>
     </div>
 
-    <!-- Free Delivery Progress Bar -->
-    <div class="bg-orange-700/40 px-4 py-1.5 text-xs">
+    <!-- Free Delivery Strip -->
+    <div class="bg-teal-50 border-t border-teal-100 px-4 py-1.5 text-[11px]">
       <div class="max-w-3xl mx-auto">
         <div class="flex justify-between items-center mb-1">
-          <span id="freeDeliveryText" class="font-medium text-white">₹299 के ऑर्डर पर FREE होम डिलीवरी!</span>
-          <span id="freeDeliveryAmt" class="font-bold text-amber-200">₹0 / ₹299</span>
+          <span id="freeDeliveryText" class="font-semibold text-teal-900">₹299 के ऑर्डर पर FREE होम डिलीवरी!</span>
+          <span id="freeDeliveryAmt" class="font-bold text-teal-700">₹0 / ₹299</span>
         </div>
-        <div class="w-full h-1.5 bg-white/30 rounded-full overflow-hidden">
-          <div id="freeDeliveryBar" class="h-full bg-amber-300 transition-all duration-300" style="width: 0%;"></div>
+        <div class="w-full h-1.5 bg-teal-200/70 rounded-full overflow-hidden">
+          <div id="freeDeliveryBar" class="h-full transition-all duration-300" style="width: 0%; background-color: var(--mm-accent);"></div>
         </div>
       </div>
     </div>
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-3xl mx-auto px-4 pt-4">
+  <main class="max-w-3xl mx-auto px-4 pt-3">
 
     <!-- STORE TAB -->
     <section id="storeTab">
-      <!-- Search Bar -->
-      <div class="relative mb-3">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-        <input
-          type="text"
-          id="searchInput"
-          oninput="renderProducts()"
-          placeholder="सामान खोजें (जैसे दूध, पनीर, लड्डू, आटा)..."
-          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-orange-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm"
-        />
-      </div>
+      <!-- Category Tabs (Underline Icon Style) -->
+      <div id="categoryChips" class="flex gap-5 overflow-x-auto no-scrollbar border-b border-slate-200 mb-3.5 bg-white/80 rounded-t-xl px-2"></div>
 
-      <!-- Category Chips -->
-      <div id="categoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
-
-      <!-- Promo Banner -->
-      <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 mb-4 flex items-center justify-between shadow-sm">
+      <!-- Subtle Market Banner (Original Teal-Amber Gradient) -->
+      <div class="rounded-2xl p-4 mb-4 flex items-center justify-between shadow-sm text-white" style="background: linear-gradient(120deg, #0f766e 0%, #115e59 60%, #1e293b 100%);">
         <div>
-          <span class="inline-block bg-orange-500 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">खास ऑफर</span>
-          <h2 class="text-base font-bold">अब घर बैठे ताज़ा सामान मँगाएँ!</h2>
-          <p class="text-xs text-slate-300 mt-0.5">तेज़ होम डिलीवरी • सुरक्षित पेमेंट</p>
+          <span class="inline-block bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full mb-1">ताज़ा व विश्वसनीय</span>
+          <h2 class="text-base font-extrabold leading-snug">बस्ती में तेज़ होम डिलीवरी</h2>
+          <p class="text-xs text-teal-100 mt-0.5">45–60 मिनट में घर पहुँचे • सुरक्षित ऑनलाइन पेमेंट</p>
         </div>
-        <div class="text-3xl text-orange-400">
-          <i class="fa-solid fa-motorcycle"></i>
+        <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl text-amber-300 shrink-0">
+          <i class="fa-solid fa-truck-fast"></i>
         </div>
       </div>
 
@@ -98,37 +138,42 @@
     <!-- ORDERS HISTORY TAB -->
     <section id="ordersTab" class="hidden">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-slate-800">मेरे ऑर्डर (Order History)</h2>
-        <button onclick="switchTab('store')" class="text-xs font-semibold text-orange-600 hover:underline">
+        <h2 class="text-lg font-extrabold text-slate-900">मेरे ऑर्डर (Order History)</h2>
+        <button onclick="switchTab('store')" class="text-xs font-bold text-teal-700 hover:underline">
           <i class="fa-solid fa-arrow-left mr-1"></i>स्टोर पर वापस जाएँ
         </button>
       </div>
       <div id="ordersList" class="space-y-3"></div>
     </section>
 
-    <!-- FOOTER (admin panel se live badalta hai; neeche ke links default hain) -->
-    <footer class="mt-8 pt-5 pb-28 border-t border-orange-100 text-center">
-      <div id="footerLinks" class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-[12px] font-semibold text-slate-500">
-        <a href="https://magneto-market.github.io/policies.html#contact" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">संपर्क करें (Contact Us)</a>
-        <a href="https://magneto-market.github.io/policies.html#shipping" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">शिपिंग पॉलिसी (Shipping Policy)</a>
-        <a href="https://magneto-market.github.io/policies.html#terms" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">नियम व शर्तें (Terms and Conditions)</a>
-        <a href="https://magneto-market.github.io/policies.html#refund" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">कैंसिलेशन व रिफंड (Cancellations and Refunds)</a>
-        <a href="https://magneto-market.github.io/policies.html#privacy" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">प्राइवेसी पॉलिसी (Privacy Policy)</a>
-      </div>
-      <div id="footerContact" class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px] text-slate-500"></div>
-      <p id="footerCopy" class="mt-3 text-[11px] text-slate-400">© Magneto Market. सर्वाधिकार सुरक्षित।</p>
-    </footer>
-
   </main>
 
+  <!-- Footer (admin panel ke "फुटर / सेटिंग" tab se live badalta hai; neeche ke links/contact default hain) -->
+  <footer id="mm-footer" class="max-w-3xl mx-auto px-4 mt-10 mb-6 pt-5 border-t border-slate-200 text-center text-xs text-slate-600 space-y-2.5">
+    <div>
+      <p class="font-extrabold text-slate-900 text-sm">Magneto Market</p>
+      <div id="footerContact" class="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-slate-500">
+        <span>📍 Basti, Uttar Pradesh</span><a href="mailto:Fmsweets140@gmail.com" class="hover:text-teal-700">✉️ Fmsweets140@gmail.com</a><a href="tel:+918948272174" class="hover:text-teal-700">📞 +91 8948272174</a>
+      </div>
+    </div>
+    <nav id="footerLinks" aria-label="Policies" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-semibold">
+      <a href="https://magneto-market.github.io/policies.html#contact" target="_blank" rel="noopener" class="hover:text-teal-700 underline">Contact Us</a>
+      <a href="https://magneto-market.github.io/policies.html#shipping" target="_blank" rel="noopener" class="hover:text-teal-700 underline">Shipping &amp; Delivery Policy</a>
+      <a href="https://magneto-market.github.io/policies.html#terms" target="_blank" rel="noopener" class="hover:text-teal-700 underline">Terms and Conditions</a>
+      <a href="https://magneto-market.github.io/policies.html#refund" target="_blank" rel="noopener" class="hover:text-teal-700 underline">Cancellations and Refunds Policy</a>
+      <a href="https://magneto-market.github.io/policies.html#privacy" target="_blank" rel="noopener" class="hover:text-teal-700 underline">Privacy Policy &amp; Data Deletion</a>
+    </nav>
+    <p id="footerCopy" class="text-[11px] text-slate-400">© Magneto Market. सर्वाधिकार सुरक्षित।</p>
+  </footer>
+
   <!-- Floating Cart Bar -->
-  <div id="floatingCartBar" class="hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur border-t border-orange-100 shadow-[0_-4px_15px_rgba(0,0,0,0.08)]">
+  <div id="floatingCartBar" class="hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.1)]">
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
       <div>
-        <p class="text-xs text-slate-500 font-medium"><span id="cartItemCount">0</span> आइटम कार्ट में</p>
-        <p class="text-lg font-extrabold text-slate-900">₹<span id="cartSubtotalBar">0</span></p>
+        <p class="text-[11px] text-slate-500 font-semibold"><span id="cartItemCount">0</span> आइटम कार्ट में</p>
+        <p class="text-lg font-extrabold text-slate-900 leading-tight">₹<span id="cartSubtotalBar">0</span></p>
       </div>
-      <button onclick="openCheckoutModal()" class="flex-1 max-w-xs bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-5 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+      <button onclick="openCheckoutModal()" class="flex-1 max-w-xs mm-btn-primary font-extrabold py-3 px-5 rounded-xl shadow-md flex items-center justify-center gap-2 transition text-sm">
         <span>ऑर्डर आगे बढ़ाएँ</span>
         <i class="fa-solid fa-arrow-right"></i>
       </button>
@@ -138,9 +183,9 @@
   <!-- Checkout Modal -->
   <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-orange-50">
-        <h3 class="text-base font-extrabold text-slate-800">कार्ट और चेकआउट</h3>
-        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white text-slate-500 hover:text-slate-800 flex items-center justify-center shadow-sm">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
+        <h3 class="text-base font-extrabold text-slate-900">कार्ट और चेकआउट</h3>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center shadow-sm">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -148,19 +193,19 @@
       <div class="p-5 overflow-y-auto space-y-4">
         <div>
           <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">आपका सामान</h4>
-          <div id="modalCartItems" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden bg-slate-50/50"></div>
+          <div id="modalCartItems" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-slate-50/60"></div>
         </div>
 
-        <div class="bg-orange-50/70 border border-orange-100 rounded-xl p-3 text-sm space-y-1.5">
+        <div class="bg-teal-50/70 border border-teal-100 rounded-xl p-3 text-sm space-y-1.5">
           <div class="flex justify-between">
             <span class="text-slate-600">सामान का कुल (Subtotal)</span>
             <span class="font-semibold">₹<span id="billSubtotal">0</span></span>
           </div>
           <div class="flex justify-between">
             <span class="text-slate-600">डिलीवरी चार्ज</span>
-            <span id="billDelivery" class="font-semibold text-green-600">₹0</span>
+            <span id="billDelivery" class="font-semibold text-teal-700">₹0</span>
           </div>
-          <div class="flex justify-between pt-1.5 border-t border-orange-200 text-base font-extrabold text-slate-900">
+          <div class="flex justify-between pt-1.5 border-t border-teal-200 text-base font-extrabold text-slate-900">
             <span>कुल देय राशि (Total)</span>
             <span>₹<span id="billGrandTotal">0</span></span>
           </div>
@@ -168,13 +213,13 @@
 
         <div class="space-y-2.5">
           <h4 class="text-xs font-bold text-slate-500 uppercase">डिलीवरी की जानकारी</h4>
-          <input type="text" id="custName" placeholder="आपका पूरा नाम *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-          <input type="tel" id="custPhone" placeholder="मोबाइल नंबर (10 अंक) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-          <textarea id="custAddress" rows="2" placeholder="पूरा पता (मकान नं., गली, मोहल्ला, लैंडमार्क) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
+          <input type="text" id="custName" placeholder="आपका पूरा नाम *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <input type="tel" id="custPhone" placeholder="मोबाइल नंबर (10 अंक) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <textarea id="custAddress" rows="2" placeholder="पूरा पता (मकान नं., गली, मोहल्ला, लैंडमार्क) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
 
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">डिलीवरी का समय (Slot)</label>
-            <select id="deliverySlot" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <select id="deliverySlot" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
               <option value="तुरंत (45–60 मिनट में)">तुरंत (45–60 मिनट में)</option>
               <option value="सुबह (8:00 AM – 11:00 AM)">सुबह (8:00 AM – 11:00 AM)</option>
               <option value="शाम (5:00 PM – 8:00 PM)">शाम (5:00 PM – 8:00 PM)</option>
@@ -185,17 +230,17 @@
         <div>
           <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">पेमेंट का तरीका चुनें</h4>
           <div class="space-y-2">
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
-              <input type="radio" name="paymentMethod" value="razorpay" checked onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
+              <input type="radio" name="paymentMethod" value="razorpay" checked onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
               <div class="flex-1">
                 <p class="text-sm font-bold text-slate-800">Razorpay (UPI / कार्ड / नेटबैंकिंग)</p>
                 <p class="text-[11px] text-slate-500">ऑनलाइन सुरक्षित पेमेंट • कार्ट का सही टोटल अपने आप खुलेगा</p>
               </div>
-              <i class="fa-solid fa-shield-halved text-blue-600 text-lg"></i>
+              <i class="fa-solid fa-shield-halved text-teal-700 text-lg"></i>
             </label>
 
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
-              <input type="radio" name="paymentMethod" value="upi" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
+              <input type="radio" name="paymentMethod" value="upi" onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
               <div class="flex-1">
                 <p class="text-sm font-bold text-slate-800">सीधा UPI पेमेंट (GPay / PhonePe / Paytm)</p>
                 <p class="text-[11px] text-slate-500">UPI ID: paytm.s2zv0ua@pty</p>
@@ -216,20 +261,20 @@
               <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
             </div>
 
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
-              <input type="radio" name="paymentMethod" value="cod" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
+              <input type="radio" name="paymentMethod" value="cod" onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
               <div class="flex-1">
                 <p class="text-sm font-bold text-slate-800">कैश ऑन डिलीवरी (COD)</p>
                 <p class="text-[11px] text-slate-500">सामान मिलने पर नकद या QR से भुगतान करें</p>
               </div>
-              <i class="fa-solid fa-hand-holding-dollar text-green-600 text-lg"></i>
+              <i class="fa-solid fa-hand-holding-dollar text-emerald-600 text-lg"></i>
             </label>
           </div>
         </div>
       </div>
 
       <div class="p-4 border-t border-slate-100 bg-white">
-        <button id="placeOrderBtn" onclick="handleOrderSubmission()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+        <button id="placeOrderBtn" onclick="handleOrderSubmission()" class="w-full mm-btn-primary font-extrabold py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
           <span id="placeOrderBtnText">पेमेंट करें और ऑर्डर कन्फ़र्म करें</span>
           <i class="fa-solid fa-check-circle"></i>
         </button>
@@ -240,15 +285,15 @@
   <!-- Order Success Modal -->
   <div id="successModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl">
-      <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+      <div class="w-16 h-16 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
         <i class="fa-solid fa-check"></i>
       </div>
-      <h3 class="text-xl font-extrabold text-slate-800">ऑर्डर कन्फ़र्म हो गया!</h3>
-      <p class="text-xs text-slate-500 mt-1">ऑर्डर आईडी: <strong id="successOrderId" class="text-slate-800"></strong></p>
-      <p id="successPaymentInfo" class="text-xs text-green-700 font-semibold mt-1"></p>
+      <h3 class="text-xl font-extrabold text-slate-900">ऑर्डर कन्फ़र्म हो गया!</h3>
+      <p class="text-xs text-slate-500 mt-1">ऑर्डर आईडी: <strong id="successOrderId" class="text-slate-900"></strong></p>
+      <p id="successPaymentInfo" class="text-xs text-teal-700 font-semibold mt-1"></p>
 
       <div class="mt-5 space-y-2.5">
-        <a id="whatsappShareBtn" href="#" target="_blank" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md transition">
+        <a id="whatsappShareBtn" href="#" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md transition">
           <i class="fa-brands fa-whatsapp text-lg"></i>
           <span>WhatsApp पर ऑर्डर भेजें</span>
         </a>
@@ -259,7 +304,7 @@
     </div>
   </div>
 
-  <!-- FIREBASE v10 LIVE SYNC MODULE -->
+    <!-- FIREBASE v10 LIVE SYNC MODULE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -310,13 +355,13 @@
     // ======= FOOTER (admin panel ke "फुटर / सेटिंग" tab se live sync) =======
     const DEFAULT_FOOTER = {
       links: [
-      { label: "संपर्क करें (Contact Us)", url: "https://magneto-market.github.io/policies.html#contact" },
-      { label: "शिपिंग पॉलिसी (Shipping Policy)", url: "https://magneto-market.github.io/policies.html#shipping" },
-      { label: "नियम व शर्तें (Terms and Conditions)", url: "https://magneto-market.github.io/policies.html#terms" },
-      { label: "कैंसिलेशन व रिफंड (Cancellations and Refunds)", url: "https://magneto-market.github.io/policies.html#refund" },
-      { label: "प्राइवेसी पॉलिसी (Privacy Policy)", url: "https://magneto-market.github.io/policies.html#privacy" }
+      { label: "Contact Us", url: "https://magneto-market.github.io/policies.html#contact" },
+      { label: "Shipping & Delivery Policy", url: "https://magneto-market.github.io/policies.html#shipping" },
+      { label: "Terms and Conditions", url: "https://magneto-market.github.io/policies.html#terms" },
+      { label: "Cancellations and Refunds Policy", url: "https://magneto-market.github.io/policies.html#refund" },
+      { label: "Privacy Policy & Data Deletion", url: "https://magneto-market.github.io/policies.html#privacy" }
       ],
-      phone: "", email: "", address: "",
+      phone: "+91 8948272174", email: "Fmsweets140@gmail.com", address: "Basti, Uttar Pradesh",
       copyright: "© {year} Magneto Market. सर्वाधिकार सुरक्षित।"
     };
     const escHtml = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -339,13 +384,13 @@
       linksEl.innerHTML = (cfg.links || []).map(l => {
         const u = safeUrl(l.url);
         return (u && l.label)
-          ? `<a href="${escHtml(u)}" target="_blank" rel="noopener" class="hover:text-orange-600 hover:underline">${escHtml(l.label)}</a>`
+          ? `<a href="${escHtml(u)}" target="_blank" rel="noopener" class="hover:text-teal-700 underline">${escHtml(l.label)}</a>`
           : "";
       }).join("");
       const parts = [];
-      if (cfg.phone) parts.push(`<a href="tel:${escHtml(cfg.phone.replace(/[^\d+]/g, ""))}" class="hover:text-orange-600">📞 ${escHtml(cfg.phone)}</a>`);
-      if (cfg.email) parts.push(`<a href="mailto:${escHtml(cfg.email)}" class="hover:text-orange-600">✉️ ${escHtml(cfg.email)}</a>`);
       if (cfg.address) parts.push(`<span>📍 ${escHtml(cfg.address)}</span>`);
+      if (cfg.email) parts.push(`<a href="mailto:${escHtml(cfg.email)}" class="hover:text-teal-700">✉️ ${escHtml(cfg.email)}</a>`);
+      if (cfg.phone) parts.push(`<a href="tel:${escHtml(cfg.phone.replace(/[^\d+]/g, ""))}" class="hover:text-teal-700">📞 ${escHtml(cfg.phone)}</a>`);
       contactEl.innerHTML = parts.join("");
       copyEl.textContent = (cfg.copyright || "").replace("{year}", new Date().getFullYear());
     }
@@ -432,14 +477,14 @@
       const container = document.getElementById("categoryChips");
       container.innerHTML = CATEGORIES.map(cat => {
         const active = cat === selectedCategory;
+        const icon = EMOJI_MAP[cat] || "📦";
         return `
-          <button onclick="selectCategory('${cat.replace(/'/g, "\'")}')"
-            class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
-              active
-                ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
-                : 'bg-white text-slate-600 border-orange-200 hover:bg-orange-50'
+          <button onclick="selectCategory('${cat.replace(/'/g, "\\'")}')"
+            class="flex flex-col items-center gap-0.5 py-2 px-1 text-xs whitespace-nowrap transition border-b-2 ${
+              active ? 'mm-tab-active' : 'text-slate-500 border-transparent hover:text-slate-800 font-semibold'
             }">
-            ${cat}
+            <span class="text-base leading-none">${icon}</span>
+            <span>${cat}</span>
           </button>`;
       }).join("");
     }
@@ -460,39 +505,41 @@
 
       const grid = document.getElementById("productsGrid");
       if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">कोई सामान नहीं मिला।</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm bg-white rounded-2xl border border-slate-200">कोई सामान नहीं मिला।</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(p => {
         const qty = cart[p.id] || 0;
         const outOfStock = p.inStock === false;
+        const media = p.image
+          ? `<img src="${p.image}" alt="" loading="lazy" class="w-full h-24 object-contain rounded-xl bg-slate-50 p-1" />`
+          : `<div class="w-full h-24 rounded-xl bg-slate-50 flex items-center justify-center text-4xl">${p.emoji || EMOJI_MAP[p.category] || "📦"}</div>`;
+
         return `
-          <div class="bg-white rounded-2xl border ${outOfStock ? 'border-slate-200 opacity-75' : 'border-orange-100'} p-3 shadow-sm flex flex-col justify-between relative">
-            ${outOfStock ? `<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">स्टॉक खत्म</span>` : ""}
+          <div class="bg-white rounded-2xl border ${outOfStock ? 'border-slate-200 opacity-75' : 'border-slate-200 hover:border-teal-300'} p-3 shadow-sm flex flex-col justify-between relative transition">
+            ${outOfStock ? `<span class="absolute top-2 right-2 bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">स्टॉक खत्म</span>` : ""}
             <div>
-              ${p.image
-                ? `<img src="${p.image}" alt="" loading="lazy" class="w-full h-24 rounded-xl object-cover bg-orange-50 mb-2.5" />`
-                : `<div class="w-full h-24 rounded-xl bg-orange-50 flex items-center justify-center text-4xl mb-2.5">${p.emoji || EMOJI_MAP[p.category] || "📦"}</div>`}
-              <span class="text-[10px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">${p.category}</span>
-              <h3 class="text-sm font-bold text-slate-800 mt-1 leading-snug">${p.name}</h3>
-              <p class="text-[11px] text-slate-500">${p.unit}</p>
+              <div class="mb-2.5">${media}</div>
+              <span class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${p.category}</span>
+              <h3 class="text-sm font-bold text-slate-900 mt-1.5 leading-snug">${p.name}</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">${p.unit}</p>
             </div>
-            <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-50">
+            <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
               <span class="text-base font-extrabold text-slate-900">₹${p.price}</span>
               ${outOfStock ? `
                 <button disabled class="bg-slate-200 text-slate-500 font-bold text-[11px] px-2.5 py-1.5 rounded-lg cursor-not-allowed">
                   उपलब्ध नहीं
                 </button>
               ` : (qty === 0 ? `
-                <button onclick="updateQty('${p.id}', 1)" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
-                  जोड़ें +
+                <button onclick="updateQty('${p.id}', 1)" class="mm-add-btn font-extrabold text-xs px-3.5 py-1.5 rounded-lg transition">
+                  ADD
                 </button>
               ` : `
-                <div class="flex items-center bg-orange-600 text-white rounded-lg overflow-hidden">
-                  <button onclick="updateQty('${p.id}', -1)" class="px-2 py-1 text-xs font-bold hover:bg-orange-700">-</button>
-                  <span class="px-2 text-xs font-bold">${qty}</span>
-                  <button onclick="updateQty('${p.id}', 1)" class="px-2 py-1 text-xs font-bold hover:bg-orange-700">+</button>
+                <div class="flex items-center mm-btn-primary rounded-lg overflow-hidden shadow-sm">
+                  <button onclick="updateQty('${p.id}', -1)" class="px-2.5 py-1 text-xs font-extrabold hover:bg-black/10">-</button>
+                  <span class="px-1.5 text-xs font-extrabold">${qty}</span>
+                  <button onclick="updateQty('${p.id}', 1)" class="px-2.5 py-1 text-xs font-extrabold hover:bg-black/10">+</button>
                 </div>
               `)}
             </div>
@@ -588,10 +635,10 @@
             <p class="text-[11px] text-slate-500">₹${item.price} × ${item.qty} (${item.unit})</p>
           </div>
           <div class="flex items-center gap-3">
-            <div class="flex items-center border border-orange-200 rounded-lg overflow-hidden bg-white">
-              <button onclick="updateQty('${item.id}', -1)" class="px-2 py-0.5 text-orange-600 font-bold">-</button>
+            <div class="flex items-center border border-teal-200 rounded-lg overflow-hidden bg-white">
+              <button onclick="updateQty('${item.id}', -1)" class="px-2 py-0.5 text-teal-700 font-bold">-</button>
               <span class="px-2 text-xs font-bold">${item.qty}</span>
-              <button onclick="updateQty('${item.id}', 1)" class="px-2 py-0.5 text-orange-600 font-bold">+</button>
+              <button onclick="updateQty('${item.id}', 1)" class="px-2 py-0.5 text-teal-700 font-bold">+</button>
             </div>
             <span class="font-bold text-slate-900 w-14 text-right">₹${item.total}</span>
           </div>
@@ -652,7 +699,7 @@
           description: `Order ${orderId} (${totals.itemCount} items)`,
           prefill: { name, contact: phone },
           notes: { order_id: orderId, address, slot },
-          theme: { color: "#ea580c" },
+          theme: { color: "#0f766e" },
           handler: function (response) {
             finalizeOrder({
               orderId, name, phone, address, slot,
@@ -832,7 +879,7 @@
     function renderOrderHistory() {
       const container = document.getElementById("ordersList");
       if (!orderHistory.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-orange-100 text-slate-400 text-sm">अभी तक कोई ऑर्डर नहीं किया गया है।</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-teal-100 text-slate-400 text-sm">अभी तक कोई ऑर्डर नहीं किया गया है।</div>`;
         return;
       }
 
@@ -842,14 +889,14 @@
         const canCancel = !!o.docId && (st === "पेंडिंग" || st === "पैक हो गया");
         const waHelp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`नमस्ते, मेरे ऑर्डर ${o.id} के बारे में बात करनी है।`)}`;
         return `
-        <div class="bg-white rounded-2xl border border-orange-100 p-4 shadow-sm space-y-2 ${st === "कैंसिल" ? "opacity-70" : ""}">
+        <div class="bg-white rounded-2xl border border-teal-100 p-4 shadow-sm space-y-2 ${st === "कैंसिल" ? "opacity-70" : ""}">
           <div class="flex items-start justify-between">
             <div>
               <p class="text-sm font-extrabold text-slate-800">${o.id}</p>
               <p class="text-[11px] text-slate-500">${o.date}</p>
               ${orderStatusBadge(st)}
             </div>
-            <span class="text-sm font-extrabold text-orange-600 ${st === "कैंसिल" ? "line-through" : ""}">₹${o.grandTotal}</span>
+            <span class="text-sm font-extrabold text-teal-700 ${st === "कैंसिल" ? "line-through" : ""}">₹${o.grandTotal}</span>
           </div>
           <p class="text-xs text-slate-600">${o.items.map(i => `${i.name} × ${i.qty}`).join(", ")}</p>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
@@ -857,7 +904,7 @@
             <div class="flex items-center gap-1.5">
               ${canCancel ? `<button onclick="cancelMyOrder(${idx})" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1 rounded-lg transition">ऑर्डर कैंसिल करें</button>` : ""}
               ${(!isFinal && !canCancel) ? `<a href="${waHelp}" target="_blank" rel="noopener" class="bg-green-50 hover:bg-green-100 text-green-700 font-bold px-3 py-1 rounded-lg transition">WhatsApp पर बात करें</a>` : ""}
-              <button onclick="reorder(${idx})" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold px-3 py-1 rounded-lg transition">
+              <button onclick="reorder(${idx})" class="bg-teal-100 hover:bg-teal-700 hover:text-white text-teal-800 font-bold px-3 py-1 rounded-lg transition">
                 फिर से ऑर्डर करें
               </button>
             </div>

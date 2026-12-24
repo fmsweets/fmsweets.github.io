@@ -474,11 +474,11 @@
 
     // ======= FOOTER SETTINGS (live sync: settings/footer) =======
     const DEFAULT_FOOTER_LINKS = [
-      { label: "संपर्क करें (Contact Us)", url: "https://magneto-market.github.io/policies.html#contact" },
-      { label: "शिपिंग पॉलिसी (Shipping Policy)", url: "https://magneto-market.github.io/policies.html#shipping" },
-      { label: "नियम व शर्तें (Terms and Conditions)", url: "https://magneto-market.github.io/policies.html#terms" },
-      { label: "कैंसिलेशन व रिफंड (Cancellations and Refunds)", url: "https://magneto-market.github.io/policies.html#refund" },
-      { label: "प्राइवेसी पॉलिसी (Privacy Policy)", url: "https://magneto-market.github.io/policies.html#privacy" }
+      { label: "Contact Us", url: "https://magneto-market.github.io/policies.html#contact" },
+      { label: "Shipping & Delivery Policy", url: "https://magneto-market.github.io/policies.html#shipping" },
+      { label: "Terms and Conditions", url: "https://magneto-market.github.io/policies.html#terms" },
+      { label: "Cancellations and Refunds Policy", url: "https://magneto-market.github.io/policies.html#refund" },
+      { label: "Privacy Policy & Data Deletion", url: "https://magneto-market.github.io/policies.html#privacy" }
     ];
     const DEFAULT_COPYRIGHT = "© {year} Magneto Market. सर्वाधिकार सुरक्षित।";
     let footerCfg = { links: [], phone: "", email: "", address: "", copyright: "" };
@@ -585,7 +585,7 @@
 
       unsubs.push(onSnapshot(doc(db, "settings", "footer"), (snap) => {
         if (footerDirty) return; // aap kuch likh rahe ho to beech mein mat badlo
-        const d = snap.exists() ? snap.data() : { links: DEFAULT_FOOTER_LINKS, copyright: DEFAULT_COPYRIGHT };
+        const d = snap.exists() ? snap.data() : { links: DEFAULT_FOOTER_LINKS, copyright: DEFAULT_COPYRIGHT, phone: "+91 8948272174", email: "Fmsweets140@gmail.com", address: "Basti, Uttar Pradesh" };
         footerCfg = {
           links: Array.isArray(d.links) ? d.links.map(l => ({ label: String(l.label || ""), url: String(l.url || "") })) : [],
           phone: d.phone || "", email: d.email || "", address: d.address || "", copyright: d.copyright || ""
