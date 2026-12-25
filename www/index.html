@@ -213,9 +213,25 @@
 
         <div class="space-y-2.5">
           <h4 class="text-xs font-bold text-slate-500 uppercase">डिलीवरी की जानकारी</h4>
+          <div id="savedDetails" class="hidden bg-teal-50/70 border border-teal-100 rounded-xl p-3 text-sm">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p id="savedName" class="font-bold text-slate-900"></p>
+                <p id="savedPhone" class="text-xs text-slate-600"></p>
+                <p id="savedAddress" class="text-xs text-slate-600 mt-0.5 break-words"></p>
+              </div>
+              <div class="shrink-0 flex flex-col items-end gap-1">
+                <button type="button" onclick="editSavedDetails()" class="text-xs font-bold text-teal-700 hover:underline">बदलें</button>
+                <button type="button" onclick="clearSavedDetails()" class="text-[11px] font-semibold text-slate-400 hover:text-red-600">जानकारी हटाएँ</button>
+              </div>
+            </div>
+          </div>
+          <div id="deliveryInputs" class="space-y-2.5">
           <input type="text" id="custName" placeholder="आपका पूरा नाम *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          <input type="tel" id="custPhone" placeholder="मोबाइल नंबर (10 अंक) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <input type="tel" id="custPhone" placeholder="मोबाइल नंबर (10 अंक) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
           <textarea id="custAddress" rows="2" placeholder="पूरा पता (मकान नं., गली, मोहल्ला, लैंडमार्क) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+
+          </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">डिलीवरी का समय (Slot)</label>
@@ -229,46 +245,20 @@
 
         <div>
           <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">पेमेंट का तरीका चुनें</h4>
-          <div class="space-y-2">
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
-              <input type="radio" name="paymentMethod" value="razorpay" checked onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
-              <div class="flex-1">
-                <p class="text-sm font-bold text-slate-800">Razorpay (UPI / कार्ड / नेटबैंकिंग)</p>
-                <p class="text-[11px] text-slate-500">ऑनलाइन सुरक्षित पेमेंट • कार्ट का सही टोटल अपने आप खुलेगा</p>
-              </div>
-              <i class="fa-solid fa-shield-halved text-teal-700 text-lg"></i>
-            </label>
+          <div id="paymentOptions" class="space-y-2"></div>
+          <p id="noPaymentMsg" class="hidden mt-2 text-sm text-red-600 font-semibold bg-red-50 border border-red-200 rounded-xl p-3">अभी ऑर्डर लेना बंद है। कृपया दुकान को WhatsApp/फ़ोन करें।</p>
 
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
-              <input type="radio" name="paymentMethod" value="upi" onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
-              <div class="flex-1">
-                <p class="text-sm font-bold text-slate-800">सीधा UPI पेमेंट (GPay / PhonePe / Paytm)</p>
-                <p class="text-[11px] text-slate-500">UPI ID: paytm.s2zv0ua@pty</p>
-              </div>
-              <i class="fa-solid fa-qrcode text-purple-600 text-lg"></i>
-            </label>
-
-            <div id="directUpiBox" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2.5 text-center">
-              <p class="text-xs font-semibold text-purple-900">QR स्कैन करें या नीचे दिए गए UPI ID पर ₹<span id="upiBoxAmount">0</span> भेजें</p>
-              <img id="upiQrImage" src="" alt="UPI QR Code" class="w-36 h-36 mx-auto rounded-lg border border-purple-200 bg-white p-1" />
-              <div class="flex items-center justify-center gap-2 bg-white border border-purple-200 rounded-lg px-3 py-1.5">
-                <span class="text-xs font-bold text-slate-800 select-all">paytm.s2zv0ua@pty</span>
-                <button type="button" onclick="copyUpiId()" class="text-xs bg-purple-600 text-white px-2.5 py-1 rounded-md font-semibold">कॉपी</button>
-              </div>
-              <a id="upiDeepLink" href="#" class="block w-full bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold py-2 rounded-lg">
-                <i class="fa-solid fa-mobile-screen-button mr-1"></i> UPI ऐप खोलकर पेमेंट करें
-              </a>
-              <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
+          <div id="directUpiBox" class="hidden mt-2 bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2.5 text-center">
+            <p class="text-xs font-semibold text-purple-900">QR स्कैन करें या नीचे दिए UPI ID पर ₹<span id="upiBoxAmount">0</span> भेजें</p>
+            <img id="upiQrImage" src="" alt="UPI QR Code" class="w-44 h-44 mx-auto rounded-lg border border-purple-200 bg-white p-1 object-contain" />
+            <div class="flex items-center justify-center gap-2 bg-white border border-purple-200 rounded-lg px-3 py-1.5">
+              <span id="upiIdText" class="text-xs font-bold text-slate-800 select-all"></span>
+              <button type="button" onclick="copyUpiId()" class="text-xs bg-purple-600 text-white px-2.5 py-1 rounded-md font-semibold">कॉपी</button>
             </div>
-
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
-              <input type="radio" name="paymentMethod" value="cod" onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
-              <div class="flex-1">
-                <p class="text-sm font-bold text-slate-800">कैश ऑन डिलीवरी (COD)</p>
-                <p class="text-[11px] text-slate-500">सामान मिलने पर नकद या QR से भुगतान करें</p>
-              </div>
-              <i class="fa-solid fa-hand-holding-dollar text-emerald-600 text-lg"></i>
-            </label>
+            <a id="upiDeepLink" href="#" class="hidden block w-full bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold py-2 rounded-lg">
+              <i class="fa-solid fa-mobile-screen-button mr-1"></i> UPI ऐप खोलकर पेमेंट करें
+            </a>
+            <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
           </div>
         </div>
       </div>
@@ -396,8 +386,135 @@
     }
 
     function loadCachedFooter() {
-      try { return normalizeFooter(JSON.parse(localStorage.getItem("mm_footer_cache"))); } catch (e) { return null; }
+      try {
+        const raw = localStorage.getItem("mm_footer_cache");
+        return raw ? normalizeFooter(JSON.parse(raw)) : null;
+      } catch (e) { return null; }
     }
+
+    // ======= PAYMENT SETTINGS (admin panel ke "पेमेंट" tab se live sync) =======
+    const DEFAULT_PAY = {
+      razorpay: { enabled: true, keyId: RAZORPAY_KEY_ID },
+      upi: { enabled: true, upiId: UPI_ID, payeeName: STORE_NAME, qrImage: "", showAppButton: false },
+      cod: { enabled: true }
+    };
+    function normalizePay(d) {
+      d = d || {};
+      const r = d.razorpay || {}, u = d.upi || {}, cd = d.cod || {};
+      return {
+        razorpay: { enabled: !!r.enabled, keyId: String(r.keyId || "").trim() },
+        upi: {
+          enabled: !!u.enabled,
+          upiId: String(u.upiId || "").trim(),
+          payeeName: String(u.payeeName || STORE_NAME).trim(),
+          qrImage: (typeof u.qrImage === "string" && u.qrImage.startsWith("data:image/")) ? u.qrImage : "",
+          showAppButton: !!u.showAppButton
+        },
+        cod: { enabled: !!cd.enabled }
+      };
+    }
+    function loadCachedPay() {
+      try {
+        const raw = localStorage.getItem("mm_pay_cache");
+        return raw ? normalizePay(JSON.parse(raw)) : null;
+      } catch (e) { return null; }
+    }
+    let PAY_CFG = loadCachedPay() || DEFAULT_PAY;
+
+    function enabledMethods() {
+      const m = [];
+      if (PAY_CFG.razorpay.enabled && PAY_CFG.razorpay.keyId) m.push("razorpay");
+      if (PAY_CFG.upi.enabled && PAY_CFG.upi.upiId) m.push("upi");
+      if (PAY_CFG.cod.enabled) m.push("cod");
+      return m;
+    }
+
+    function renderPaymentOptions() {
+      const box = document.getElementById("paymentOptions");
+      if (!box) return;
+      const defs = {
+        razorpay: { title: "Razorpay (UPI / कार्ड / नेटबैंकिंग)", sub: "ऑनलाइन सुरक्षित पेमेंट", icon: "fa-shield-halved text-teal-700" },
+        upi: { title: "सीधा UPI पेमेंट (GPay / PhonePe / Paytm)", sub: "UPI ID: " + escHtml(PAY_CFG.upi.upiId), icon: "fa-qrcode text-purple-600" },
+        cod: { title: "कैश ऑन डिलीवरी (COD)", sub: "सामान मिलने पर नकद या QR से भुगतान करें", icon: "fa-hand-holding-dollar text-emerald-600" }
+      };
+      const methods = enabledMethods();
+      const checkedEl = document.querySelector('input[name="paymentMethod"]:checked');
+      const selected = (checkedEl && methods.includes(checkedEl.value)) ? checkedEl.value : methods[0];
+      box.innerHTML = methods.map(v => `
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition">
+          <input type="radio" name="paymentMethod" value="${v}" ${v === selected ? "checked" : ""} onchange="togglePaymentDetails()" class="mt-1 accent-teal-700" />
+          <div class="flex-1">
+            <p class="text-sm font-bold text-slate-800">${defs[v].title}</p>
+            <p class="text-[11px] text-slate-500">${defs[v].sub}</p>
+          </div>
+          <i class="fa-solid ${defs[v].icon} text-lg"></i>
+        </label>`).join("");
+      document.getElementById("noPaymentMsg").classList.toggle("hidden", methods.length > 0);
+      const btn = document.getElementById("placeOrderBtn");
+      btn.disabled = methods.length === 0;
+      btn.classList.toggle("opacity-50", methods.length === 0);
+      btn.classList.toggle("cursor-not-allowed", methods.length === 0);
+      togglePaymentDetails();
+    }
+
+    function refreshUpiBox(amount) {
+      const u = PAY_CFG.upi;
+      document.getElementById("upiBoxAmount").textContent = amount;
+      document.getElementById("upiIdText").textContent = u.upiId;
+      const link = `upi://pay?pa=${u.upiId}&pn=${encodeURIComponent(u.payeeName || STORE_NAME)}&am=${Number(amount).toFixed(2)}&cu=INR&tr=${encodeURIComponent("MM" + Date.now())}&tn=${encodeURIComponent("Magneto Market Order")}`;
+      const app = document.getElementById("upiDeepLink");
+      app.href = link;
+      app.classList.toggle("hidden", !u.showAppButton);
+      // admin ne QR image daali hai to wahi dikhao, warna rakam wala QR khud banao
+      document.getElementById("upiQrImage").src = u.qrImage || (u.upiId ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(link)}` : "");
+    }
+
+    // ======= CUSTOMER DETAILS (pehli baar ke baad dobara nahi poochhna) =======
+    const PROFILE_KEY = "mm_cust_profile";
+    function loadProfile() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_KEY));
+        return (p && p.name && p.phone && p.address) ? p : null;
+      } catch (e) { return null; }
+    }
+    function saveProfile(p) {
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: p.name, phone: p.phone, address: p.address })); } catch (e) {}
+    }
+    function normalizePhone(raw) {
+      let d = String(raw || "").replace(/\D/g, "");
+      if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+      if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+      return /^[6-9]\d{9}$/.test(d) ? d : "";
+    }
+    function prepareCheckoutDetails() {
+      const p = loadProfile();
+      const saved = document.getElementById("savedDetails");
+      const inputs = document.getElementById("deliveryInputs");
+      if (p) {
+        document.getElementById("custName").value = p.name;
+        document.getElementById("custPhone").value = p.phone;
+        document.getElementById("custAddress").value = p.address;
+        document.getElementById("savedName").textContent = p.name;
+        document.getElementById("savedPhone").textContent = "📞 " + p.phone;
+        document.getElementById("savedAddress").textContent = "📍 " + p.address;
+        saved.classList.remove("hidden");
+        inputs.classList.add("hidden");
+      } else {
+        saved.classList.add("hidden");
+        inputs.classList.remove("hidden");
+      }
+    }
+    window.editSavedDetails = function () {
+      document.getElementById("savedDetails").classList.add("hidden");
+      document.getElementById("deliveryInputs").classList.remove("hidden");
+      document.getElementById("custName").focus();
+    };
+    window.clearSavedDetails = function () {
+      if (!confirm("सेव की हुई नाम, नंबर और पता की जानकारी इस फ़ोन से हटा दें?")) return;
+      try { localStorage.removeItem(PROFILE_KEY); } catch (e) {}
+      ["custName", "custPhone", "custAddress"].forEach(id => { document.getElementById(id).value = ""; });
+      prepareCheckoutDetails();
+    };
 
     // ======= FIREBASE INIT & LIVE SYNC =======
     function initFirebaseIfConfigured() {
@@ -418,6 +535,14 @@
           try { localStorage.setItem("mm_footer_cache", JSON.stringify(cfg)); } catch (e) {}
           renderFooter(cfg);
         }, (err) => console.error("Footer sync error:", err));
+
+        // Sync Payment methods (Razorpay / UPI / COD) from Admin Panel
+        onSnapshot(doc(db, "settings", "payments"), (snap) => {
+          PAY_CFG = snap.exists() ? normalizePay(snap.data()) : DEFAULT_PAY;
+          try { localStorage.setItem("mm_pay_cache", JSON.stringify(PAY_CFG)); } catch (e) {}
+          renderPaymentOptions();
+          if (!document.getElementById("checkoutModal").classList.contains("hidden")) renderCheckoutCart();
+        }, (err) => console.error("Payment settings sync error:", err));
 
         // Sync Categories from Admin Panel
         onSnapshot(collection(db, "categories"), (snap) => {
@@ -458,6 +583,7 @@
     // ======= INIT =======
     function init() {
       renderFooter(loadCachedFooter() || DEFAULT_FOOTER);
+      renderPaymentOptions();
       renderCategories();
       renderProducts();
       updateCartUI();
@@ -612,8 +738,9 @@
     // ======= CHECKOUT MODAL =======
     window.openCheckoutModal = function () {
       if (getCartTotals().itemCount === 0) return;
+      prepareCheckoutDetails();
+      renderPaymentOptions();
       renderCheckoutCart();
-      togglePaymentDetails();
       document.getElementById("checkoutModal").classList.remove("hidden");
     };
 
@@ -650,38 +777,51 @@
       document.getElementById("billDelivery").className = delivery === 0 ? "font-bold text-green-600" : "font-semibold text-slate-800";
       document.getElementById("billGrandTotal").textContent = grandTotal;
 
-      document.getElementById("upiBoxAmount").textContent = grandTotal;
-      const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(STORE_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Magnetomarket Order")}`;
-      document.getElementById("upiDeepLink").href = upiUrl;
-      document.getElementById("upiQrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+      refreshUpiBox(grandTotal);
     }
 
     window.togglePaymentDetails = function () {
-      const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const checked = document.querySelector('input[name="paymentMethod"]:checked');
+      const method = checked ? checked.value : "";
       document.getElementById("directUpiBox").classList.toggle("hidden", method !== "upi");
       const btnText = document.getElementById("placeOrderBtnText");
       if (method === "razorpay") btnText.textContent = "Razorpay से सुरक्षित पेमेंट करें";
       else if (method === "upi") btnText.textContent = "पेमेंट हो गया — ऑर्डर कन्फ़र्म करें";
-      else btnText.textContent = "कैश ऑन डिलीवरी ऑर्डर कन्फ़र्म करें";
+      else if (method === "cod") btnText.textContent = "कैश ऑन डिलीवरी ऑर्डर कन्फ़र्म करें";
+      else btnText.textContent = "अभी ऑर्डर बंद है";
     };
 
     window.copyUpiId = function () {
-      navigator.clipboard.writeText(UPI_ID);
-      alert("UPI ID कॉपी हो गया: " + UPI_ID);
+      const id = PAY_CFG.upi.upiId;
+      if (navigator.clipboard) navigator.clipboard.writeText(id);
+      alert("UPI ID कॉपी हो गया: " + id);
     };
 
     // ======= ORDER SUBMISSION & RAZORPAY =======
     window.handleOrderSubmission = function () {
       const name = document.getElementById("custName").value.trim();
-      const phone = document.getElementById("custPhone").value.trim();
+      const phoneRaw = document.getElementById("custPhone").value.trim();
       const address = document.getElementById("custAddress").value.trim();
       const slot = document.getElementById("deliverySlot").value;
-      const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const checked = document.querySelector('input[name="paymentMethod"]:checked');
 
-      if (!name || !phone || !address) {
+      if (!name || !phoneRaw || !address) {
+        editSavedDetails();
         alert("कृपया नाम, मोबाइल नंबर और पूरा पता भरें।");
         return;
       }
+      const phone = normalizePhone(phoneRaw);
+      if (!phone) {
+        editSavedDetails();
+        alert("कृपया सही 10 अंक का मोबाइल नंबर डालें।");
+        return;
+      }
+      if (!checked || !enabledMethods().includes(checked.value)) {
+        alert("यह पेमेंट तरीका अभी उपलब्ध नहीं है, कृपया दूसरा चुनें।");
+        renderPaymentOptions();
+        return;
+      }
+      const method = checked.value;
 
       const totals = getCartTotals();
       const orderId = "MM-" + Math.floor(100000 + Math.random() * 900000);
@@ -692,7 +832,7 @@
           return;
         }
         const options = {
-          key: RAZORPAY_KEY_ID,
+          key: PAY_CFG.razorpay.keyId || RAZORPAY_KEY_ID,
           amount: totals.grandTotal * 100,
           currency: "INR",
           name: "MAGNETO MARKET",
@@ -718,7 +858,7 @@
         const utr = document.getElementById("upiUtr").value.trim();
         finalizeOrder({
           orderId, name, phone, address, slot,
-          method: `Direct UPI (${UPI_ID})`,
+          method: `Direct UPI (${PAY_CFG.upi.upiId})`,
           paymentRef: utr || "UTR दिया नहीं गया",
           totals
         });
@@ -733,6 +873,7 @@
     };
 
     async function finalizeOrder(orderData) {
+      saveProfile({ name: orderData.name, phone: orderData.phone, address: orderData.address });
       const itemsSummary = orderData.totals.items.map(i => `${i.name} × ${i.qty}`).join(", ");
       const record = {
         id: orderData.orderId,
