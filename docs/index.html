@@ -395,7 +395,7 @@
     // ======= PAYMENT SETTINGS (admin panel ke "पेमेंट" tab se live sync) =======
     const DEFAULT_PAY = {
       razorpay: { enabled: true, keyId: RAZORPAY_KEY_ID },
-      upi: { enabled: true, upiId: UPI_ID, payeeName: STORE_NAME, qrImage: "", showAppButton: false },
+      upi: { enabled: true, upiId: UPI_ID, payeeName: "", qrImage: "", qrLink: "", showAppButton: false },
       cod: { enabled: true }
     };
     function normalizePay(d) {
@@ -406,8 +406,9 @@
         upi: {
           enabled: !!u.enabled,
           upiId: String(u.upiId || "").trim(),
-          payeeName: String(u.payeeName || STORE_NAME).trim(),
+          payeeName: String(u.payeeName || "").trim(),
           qrImage: (typeof u.qrImage === "string" && u.qrImage.startsWith("data:image/")) ? u.qrImage : "",
+          qrLink: (typeof u.qrLink === "string" && /^upi:\/\/pay\?/i.test(u.qrLink)) ? u.qrLink : "",
           showAppButton: !!u.showAppButton
         },
         cod: { enabled: !!cd.enabled }
@@ -457,11 +458,30 @@
       togglePaymentDetails();
     }
 
+    // UPI link: "@" asli rakhte hain (%40 se kuch apps "VPA not available" dikhate hain).
+    // Admin ne apna QR upload kiya ho to uske asli parameters (naam, merchant code waghera) hi use hote hain,
+    // taaki UPI app ko "UPI ID aur naam match nahi" wali galti na mile.
+    function buildUpiLink(amount) {
+      const u = PAY_CFG.upi;
+      const kv = (k, v) => `${k}=${encodeURIComponent(v).replace(/%40/g, "@")}`;
+      const parts = [];
+      if (u.qrLink) {
+        const sp = new URLSearchParams(u.qrLink.slice(u.qrLink.indexOf("?") + 1));
+        ["am", "cu", "tn"].forEach(k => sp.delete(k));
+        sp.forEach((v, k) => parts.push(kv(k, v)));
+      } else {
+        parts.push(kv("pa", u.upiId));
+        if (u.payeeName) parts.push(kv("pn", u.payeeName));
+      }
+      parts.push(kv("am", Number(amount).toFixed(2)), kv("cu", "INR"), kv("tn", "Order"));
+      return "upi://pay?" + parts.join("&");
+    }
+
     function refreshUpiBox(amount) {
       const u = PAY_CFG.upi;
       document.getElementById("upiBoxAmount").textContent = amount;
       document.getElementById("upiIdText").textContent = u.upiId;
-      const link = `upi://pay?pa=${u.upiId}&pn=${encodeURIComponent(u.payeeName || STORE_NAME)}&am=${Number(amount).toFixed(2)}&cu=INR&tr=${encodeURIComponent("MM" + Date.now())}&tn=${encodeURIComponent("Magneto Market Order")}`;
+      const link = buildUpiLink(amount);
       const app = document.getElementById("upiDeepLink");
       app.href = link;
       app.classList.toggle("hidden", !u.showAppButton);
