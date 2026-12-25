@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Magnetomarket - Admin Panel</title>
+  <title>FM Sweets - Admin Panel</title>
   <meta name="robots" content="noindex,nofollow" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -24,7 +24,7 @@
       <div class="w-16 h-16 mx-auto rounded-2xl bg-orange-600 text-white flex items-center justify-center text-2xl shadow-md mb-3">
         <i class="fa-solid fa-shield-halved"></i>
       </div>
-      <h1 class="text-xl font-extrabold text-slate-900">MAGNETO MARKET</h1>
+      <h1 class="text-xl font-extrabold text-slate-900">FM SWEETS</h1>
       <p class="text-xs text-slate-500 mt-1">Admin & Delivery Staff Login</p>
 
       <div class="mt-5 space-y-3 text-left">
@@ -57,7 +57,7 @@
             <i class="fa-solid fa-store"></i>
           </div>
           <div>
-            <h1 class="text-base font-extrabold leading-tight">Magnetomarket Admin</h1>
+            <h1 class="text-base font-extrabold leading-tight">FM Sweets Admin</h1>
             <p class="text-[11px] text-slate-300">
               रोल: <span id="roleBadge" class="text-amber-300 font-bold">-</span> •
               मोड: <span id="syncModeBadge" class="text-emerald-300 font-bold">Demo (Local)</span>
@@ -243,7 +243,7 @@
           <textarea id="footerAddress" oninput="updateFooterField('address', this.value)" rows="2" placeholder="पता (दुकान का पता)" class="mt-3 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
 
           <h3 class="text-sm font-bold text-slate-700 mt-5">सबसे नीचे की लाइन</h3>
-          <input id="footerCopyright" oninput="updateFooterField('copyright', this.value)" placeholder="© {year} Magneto Market. सर्वाधिकार सुरक्षित।" class="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <input id="footerCopyright" oninput="updateFooterField('copyright', this.value)" placeholder="© {year} FM Sweets. सर्वाधिकार सुरक्षित।" class="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
           <p class="text-[11px] text-slate-400 mt-1">{year} लिखोगे तो वहाँ अपने आप मौजूदा साल आ जाएगा।</p>
 
           <div class="flex items-center gap-3 mt-5">
@@ -546,13 +546,13 @@
 
     // ======= FOOTER SETTINGS (live sync: settings/footer) =======
     const DEFAULT_FOOTER_LINKS = [
-      { label: "Contact Us", url: "https://magneto-market.github.io/policies.html#contact" },
-      { label: "Shipping & Delivery Policy", url: "https://magneto-market.github.io/policies.html#shipping" },
-      { label: "Terms and Conditions", url: "https://magneto-market.github.io/policies.html#terms" },
-      { label: "Cancellations and Refunds Policy", url: "https://magneto-market.github.io/policies.html#refund" },
-      { label: "Privacy Policy & Data Deletion", url: "https://magneto-market.github.io/policies.html#privacy" }
+      { label: "Contact Us", url: "https://fmsweets.github.io/policies.html#contact" },
+      { label: "Shipping & Delivery Policy", url: "https://fmsweets.github.io/policies.html#shipping" },
+      { label: "Terms and Conditions", url: "https://fmsweets.github.io/policies.html#terms" },
+      { label: "Cancellations and Refunds Policy", url: "https://fmsweets.github.io/policies.html#refund" },
+      { label: "Privacy Policy & Data Deletion", url: "https://fmsweets.github.io/policies.html#privacy" }
     ];
-    const DEFAULT_COPYRIGHT = "© {year} Magneto Market. सर्वाधिकार सुरक्षित।";
+    const DEFAULT_COPYRIGHT = "© {year} FM Sweets. सर्वाधिकार सुरक्षित।";
     let footerCfg = { links: [], phone: "", email: "", address: "", copyright: "" };
     let footerDirty = false;
 
@@ -982,7 +982,7 @@
         const key = o.docId || o.id;
         const nextIdx = STATUS_FLOW.indexOf(o.status) + 1;
         const nextStatus = (isCancelled || isDone) ? null : STATUS_FLOW[nextIdx];
-        const waMsg = encodeURIComponent(`नमस्ते ${o.name}, Magnetomarket से आपका ऑर्डर (${o.id}) का स्टेटस "${o.status}" है। कुल राशि: ₹${o.total}`);
+        const waMsg = encodeURIComponent(`नमस्ते ${o.name}, FM Sweets से आपका ऑर्डर (${o.id}) का स्टेटस "${o.status}" है। कुल राशि: ₹${o.total}`);
         return `
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
             <div class="flex items-start justify-between">
@@ -1093,7 +1093,7 @@
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "magneto-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
+      link.download = "fmsweets-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1116,7 +1116,7 @@
       if (!name || !phone || !address || !total) return alert("कृपया सभी ज़रूरी जानकारी भरें।");
 
       const newOrder = {
-        id: "MM-" + Math.floor(100000 + Math.random() * 900000),
+        id: "FMS-" + Math.floor(100000 + Math.random() * 900000),
         name, phone, address, itemsSummary, total,
         status: "पेंडिंग",
         payment: "Manual / COD",
