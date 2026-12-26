@@ -77,19 +77,32 @@
 
       <!-- Tabs -->
       <div class="bg-slate-800 border-t border-slate-700">
-        <div class="max-w-6xl mx-auto px-4 flex gap-2">
-          <button id="tabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400">
-            <i class="fa-solid fa-box mr-1"></i> ऑर्डर ट्रैकर
-          </button>
-          <button id="tabProductsBtn" onclick="switchAdminTab('products')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
-            <i class="fa-solid fa-boxes-stacked mr-1"></i> सामान मैनेज करें
-          </button>
-          <button id="tabPaymentsBtn" onclick="switchAdminTab('payments')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
-            <i class="fa-solid fa-credit-card mr-1"></i> पेमेंट
-          </button>
-          <button id="tabFooterBtn" onclick="switchAdminTab('footer')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white">
-            <i class="fa-solid fa-link mr-1"></i> फुटर / सेटिंग
-          </button>
+        <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="tabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400">
+              <i class="fa-solid fa-box mr-1"></i> ऑर्डर ट्रैकर
+            </button>
+            <span id="activeMenuLabel" class="hidden text-xs font-bold text-orange-400 truncate"></span>
+          </div>
+
+          <!-- 3-dot menu (sirf Owner ko dikhta hai) -->
+          <div id="adminMenuWrap" class="relative shrink-0">
+            <button id="adminMenuBtn" onclick="toggleAdminMenu(event)" aria-label="और विकल्प" aria-haspopup="true"
+              class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700">
+              <i class="fa-solid fa-ellipsis-vertical text-base"></i>
+            </button>
+            <div id="adminMenu" class="hidden absolute right-0 top-full mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50">
+              <button id="tabProductsBtn" onclick="switchAdminTab('products')" class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <i class="fa-solid fa-boxes-stacked w-4 text-center"></i> सामान मैनेज करें
+              </button>
+              <button id="tabPaymentsBtn" onclick="switchAdminTab('payments')" class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <i class="fa-solid fa-credit-card w-4 text-center"></i> पेमेंट
+              </button>
+              <button id="tabFooterBtn" onclick="switchAdminTab('footer')" class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <i class="fa-solid fa-link w-4 text-center"></i> फुटर / सेटिंग
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -840,6 +853,7 @@
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("adminApp").classList.remove("hidden");
       document.getElementById("roleBadge").textContent = currentRole === "owner" ? "Owner" : "Delivery Staff";
+      document.getElementById("adminMenuWrap").classList.toggle("hidden", currentRole !== "owner");
       document.getElementById("tabProductsBtn").classList.toggle("hidden", currentRole !== "owner");
       document.getElementById("tabFooterBtn").classList.toggle("hidden", currentRole !== "owner");
       document.getElementById("tabPaymentsBtn").classList.toggle("hidden", currentRole !== "owner");
@@ -924,20 +938,41 @@
     };
 
     window.switchAdminTab = function (tab) {
-      if ((tab === "products" || tab === "footer" || tab === "payments") && currentRole !== "owner") tab = "orders";
+      if (tab !== "orders" && currentRole !== "owner") tab = "orders";
       const map = {
         orders: ["ordersSection", "tabOrdersBtn"],
         products: ["productsSection", "tabProductsBtn"],
         footer: ["footerSection", "tabFooterBtn"],
         payments: ["paymentsSection", "tabPaymentsBtn"]
       };
-      const on = "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400";
-      const off = "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+      const labels = { products: "सामान मैनेज करें", payments: "पेमेंट", footer: "फुटर / सेटिंग" };
+      const tabOn = "px-4 py-2.5 text-xs font-bold border-b-2 border-orange-500 text-orange-400";
+      const tabOff = "px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-300 hover:text-white";
+      const itemOn = "w-full text-left px-4 py-2.5 text-sm font-bold bg-orange-50 text-orange-700 flex items-center gap-2";
+      const itemOff = "w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2";
       Object.entries(map).forEach(([k, [sec, btn]]) => {
         document.getElementById(sec).classList.toggle("hidden", k !== tab);
-        document.getElementById(btn).className = k === tab ? on : off;
+        const active = k === tab;
+        document.getElementById(btn).className = k === "orders" ? (active ? tabOn : tabOff) : (active ? itemOn : itemOff);
       });
+      const lbl = document.getElementById("activeMenuLabel");
+      lbl.textContent = tab === "orders" ? "" : "› " + labels[tab];
+      lbl.classList.toggle("hidden", tab === "orders");
+      document.getElementById("adminMenuBtn").className = "w-9 h-9 rounded-lg flex items-center justify-center " +
+        (tab === "orders" ? "text-slate-300 hover:text-white hover:bg-slate-700" : "bg-slate-700 text-orange-400");
+      closeAdminMenu();
     };
+
+    function closeAdminMenu() {
+      const m = document.getElementById("adminMenu");
+      if (m) m.classList.add("hidden");
+    }
+    window.toggleAdminMenu = function (e) {
+      if (e) e.stopPropagation();
+      document.getElementById("adminMenu").classList.toggle("hidden");
+    };
+    document.addEventListener("click", (e) => { if (!e.target.closest("#adminMenuWrap")) closeAdminMenu(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAdminMenu(); });
 
     window.setOrderFilter = function (filter) {
       orderFilter = filter;
