@@ -166,6 +166,14 @@
     <p id="footerCopy" class="text-[11px] text-slate-400">© FM Sweets. सर्वाधिकार सुरक्षित।</p>
   </footer>
 
+  <!-- WhatsApp chat button (neeche daayein kone mein) -->
+  <a id="waFab" href="https://wa.me/918948272174?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87%20FM%20Sweets%2C%20%E0%A4%AE%E0%A5%81%E0%A4%9D%E0%A5%87%20%E0%A4%AA%E0%A5%82%E0%A4%9B%E0%A4%A8%E0%A4%BE%20%E0%A4%B9%E0%A5%88%E0%A5%A4"
+     target="_blank" rel="noopener" aria-label="WhatsApp पर बात करें"
+     class="fixed right-4 bottom-5 z-30 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg hover:scale-105 transition-all duration-200"
+     style="background:#25D366">
+    <i class="fa-brands fa-whatsapp text-3xl"></i>
+  </a>
+
   <!-- Floating Cart Bar -->
   <div id="floatingCartBar" class="hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.1)]">
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
@@ -604,6 +612,8 @@
     function init() {
       renderFooter(loadCachedFooter() || DEFAULT_FOOTER);
       renderPaymentOptions();
+      const waFab = document.getElementById("waFab");
+      if (waFab) waFab.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("नमस्ते FM Sweets, मुझे पूछना है।")}`;
       renderCategories();
       renderProducts();
       updateCartUI();
@@ -731,6 +741,9 @@
     function updateCartUI() {
       const { itemCount, subtotal } = getCartTotals();
       const bar = document.getElementById("floatingCartBar");
+      // WhatsApp button cart bar ke upar rahe, usse dhake nahi
+      const wa = document.getElementById("waFab");
+      if (wa) { wa.classList.toggle("bottom-24", itemCount > 0); wa.classList.toggle("bottom-5", itemCount === 0); }
       if (itemCount > 0) {
         bar.classList.remove("hidden");
         document.getElementById("cartItemCount").textContent = itemCount;
