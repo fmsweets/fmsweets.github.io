@@ -133,6 +133,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-2 overflow-x-auto pb-1">
             <button onclick="setOrderFilter('ALL')" data-filter="ALL" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white">सभी</button>
+            <button onclick="setOrderFilter('पेमेंट वेरिफ़ाई बाकी')" data-filter="पेमेंट वेरिफ़ाई बाकी" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-orange-300 text-orange-700">पेमेंट बाकी</button>
             <button onclick="setOrderFilter('पेंडिंग')" data-filter="पेंडिंग" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">पेंडिंग</button>
             <button onclick="setOrderFilter('पैक हो गया')" data-filter="पैक हो गया" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">पैक हो गया</button>
             <button onclick="setOrderFilter('रास्ते में')" data-filter="रास्ते में" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">रास्ते में</button>
@@ -502,7 +503,8 @@
     // Baaki sab logged-in users "Delivery Staff" maane jayenge.
     const OWNER_EMAIL = "dm6926279@gmail.com";
 
-    const STATUS_FLOW = ["पेंडिंग", "पैक हो गया", "रास्ते में", "डिलीवर हो गया"];
+    const AWAIT_STATUS = "पेमेंट वेरिफ़ाई बाकी";
+    const STATUS_FLOW = [AWAIT_STATUS, "पेंडिंग", "पैक हो गया", "रास्ते में", "डिलीवर हो गया"];
     let currentRole = null; // 'owner' | 'staff'
     let orderFilter = "ALL";
     let db = null;
@@ -989,7 +991,7 @@
       document.getElementById("kpiTotalOrders").textContent = orders.length;
       document.getElementById("kpiPendingOrders").textContent = orders.filter(o => o.status === "पेंडिंग" || o.status === "पैक हो गया").length;
       document.getElementById("kpiDeliveredOrders").textContent = orders.filter(o => o.status === "डिलीवर हो गया").length;
-      const rev = orders.filter(o => o.status !== "कैंसिल").reduce((s, o) => s + Number(o.total || 0), 0);
+      const rev = orders.filter(o => o.status !== "कैंसिल" && o.status !== AWAIT_STATUS).reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById("kpiRevenue").textContent = "₹" + rev;
     }
 
@@ -998,9 +1000,12 @@
       const bulkBtn = document.getElementById("bulkDeleteBtn");
       bulkBtn.classList.toggle("hidden", currentRole !== "owner" || !finishedCount);
       bulkBtn.textContent = `🗑 पूरे/कैंसिल ऑर्डर हटाएँ (${finishedCount})`;
+      const awaitCount = orders.filter(o => o.status === AWAIT_STATUS).length;
+      const awaitBtn = document.querySelector('.order-filter-btn[data-filter="' + AWAIT_STATUS + '"]');
+      if (awaitBtn) awaitBtn.textContent = "पेमेंट बाकी" + (awaitCount ? " (" + awaitCount + ")" : "");
 
       const list = orders.filter(o => {
-        if (currentRole === "staff" && o.status === "पेंडिंग") return false;
+        if (currentRole === "staff" && (o.status === "पेंडिंग" || o.status === AWAIT_STATUS)) return false;
         if (orderFilter !== "ALL" && o.status !== orderFilter) return false;
         return true;
       });
@@ -1014,6 +1019,9 @@
       container.innerHTML = list.map(o => {
         const isCancelled = o.status === "कैंसिल";
         const isDone = o.status === "डिलीवर हो गया";
+        const isAwaiting = o.status === AWAIT_STATUS;
+        const utrMatch = String(o.payment || "").match(/\b\d{12}\b/);
+        const dupUtr = !!utrMatch && orders.some(x => x !== o && String(x.payment || "").includes(utrMatch[0]));
         const key = o.docId || o.id;
         const nextIdx = STATUS_FLOW.indexOf(o.status) + 1;
         const nextStatus = (isCancelled || isDone) ? null : STATUS_FLOW[nextIdx];
@@ -1029,6 +1037,7 @@
               <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${statusBadgeClass(o.status)}">${o.status}</span>
             </div>
             <p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-xl">${o.itemsSummary || ""}</p>
+            ${isAwaiting ? `<p class="text-[11px] font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-lg p-2 leading-relaxed">⏳ पेमेंट वेरिफ़ाई बाकी — अपने Paytm/UPI ऐप में ₹${o.total} का पेमेंट और यही UTR जाँचें, फिर "कन्फ़र्म करें" दबाएँ।${dupUtr ? " <span class='text-red-600'>⚠️ यही UTR दूसरे ऑर्डर में भी है, सावधान!</span>" : ""}</p>` : ""}
             ${isCancelled && o.cancelledBy === "customer" ? `<p class="text-[11px] font-bold text-red-600">⚠️ ग्राहक ने खुद कैंसिल किया</p>` : ""}
             <div class="flex items-center justify-between pt-2 border-t border-slate-100">
               <span class="text-sm font-extrabold text-slate-900">₹${o.total} <span class="text-[11px] font-normal text-slate-500">(${o.payment || "COD"})</span></span>
@@ -1037,8 +1046,8 @@
                   <i class="fa-brands fa-whatsapp"></i>
                 </a>
                 ${nextStatus ? `
-                  <button onclick="updateOrderStatus('${key}', '${nextStatus}')" class="bg-slate-900 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
-                    → ${nextStatus}
+                  <button onclick="updateOrderStatus('${key}', '${nextStatus}')" class="${isAwaiting ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-900 hover:bg-orange-600"} text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                    ${isAwaiting ? "✓ पेमेंट मिल गया — कन्फ़र्म करें" : "→ " + nextStatus}
                   </button>
                 ` : (isCancelled ? `<span class="text-xs font-bold text-red-600">कैंसिल हुआ</span>` : `<span class="text-xs font-bold text-emerald-600">पूरा हुआ</span>`)}
                 ${(!isDone && !isCancelled) ? `<button onclick="cancelOrder('${key}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg text-xs font-bold">कैंसिल</button>` : ""}
@@ -1056,6 +1065,7 @@
       if (st === "डिलीवर हो गया") return "bg-emerald-50 text-emerald-700 border-emerald-200";
       if (st === "रास्ते में") return "bg-violet-50 text-violet-700 border-violet-200";
       if (st === "पैक हो गया") return "bg-sky-50 text-sky-700 border-sky-200";
+      if (st === AWAIT_STATUS) return "bg-orange-50 text-orange-700 border-orange-300";
       return "bg-amber-50 text-amber-700 border-amber-200";
     }
 

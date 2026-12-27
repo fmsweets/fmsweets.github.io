@@ -266,7 +266,8 @@
             <a id="upiDeepLink" href="#" class="hidden block w-full bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold py-2 rounded-lg">
               <i class="fa-solid fa-mobile-screen-button mr-1"></i> UPI ऐप खोलकर पेमेंट करें
             </a>
-            <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
+            <p class="text-[11px] text-purple-900 leading-relaxed text-left">पेमेंट करने के बाद ऐप में दिखने वाला <b>UTR / UPI Ref No. (12 अंक)</b> नीचे डालें। दुकान पेमेंट जाँचकर ही आपका ऑर्डर कन्फ़र्म करेगी।</p>
+            <input type="text" id="upiUtr" inputmode="numeric" maxlength="12" placeholder="UTR / UPI Ref No. (12 अंक) — ज़रूरी" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
           </div>
         </div>
       </div>
@@ -286,9 +287,10 @@
       <div class="w-16 h-16 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
         <i class="fa-solid fa-check"></i>
       </div>
-      <h3 class="text-xl font-extrabold text-slate-900">ऑर्डर कन्फ़र्म हो गया!</h3>
+      <h3 id="successTitle" class="text-xl font-extrabold text-slate-900">ऑर्डर कन्फ़र्म हो गया!</h3>
       <p class="text-xs text-slate-500 mt-1">ऑर्डर आईडी: <strong id="successOrderId" class="text-slate-900"></strong></p>
       <p id="successPaymentInfo" class="text-xs text-teal-700 font-semibold mt-1"></p>
+      <p id="successNote" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-3 text-left leading-relaxed"></p>
 
       <div class="mt-5 space-y-2.5">
         <a id="whatsappShareBtn" href="#" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md transition">
@@ -324,6 +326,7 @@
     const WHATSAPP_NUMBER = "918948272174";
     const UPI_ID = "paytm.s2zv0ua@pty";
     const RAZORPAY_KEY_ID = "rzp_live_RRfQoEzXkePKUF";
+    const AWAIT_STATUS = "पेमेंट वेरिफ़ाई बाकी"; // UPI order: paisa dukaan verify kare tab tak
     const FREE_DELIVERY_THRESHOLD = 299;
     const DELIVERY_CHARGE = 30;
 
@@ -819,7 +822,7 @@
       document.getElementById("directUpiBox").classList.toggle("hidden", method !== "upi");
       const btnText = document.getElementById("placeOrderBtnText");
       if (method === "razorpay") btnText.textContent = "Razorpay से सुरक्षित पेमेंट करें";
-      else if (method === "upi") btnText.textContent = "पेमेंट हो गया — ऑर्डर कन्फ़र्म करें";
+      else if (method === "upi") btnText.textContent = "पेमेंट हो गया — ऑर्डर भेजें";
       else if (method === "cod") btnText.textContent = "कैश ऑन डिलीवरी ऑर्डर कन्फ़र्म करें";
       else btnText.textContent = "अभी ऑर्डर बंद है";
     };
@@ -888,11 +891,17 @@
         });
         rzp.open();
       } else if (method === "upi") {
-        const utr = document.getElementById("upiUtr").value.trim();
+        const utr = document.getElementById("upiUtr").value.replace(/\s/g, "");
+        if (!/^\d{12}$/.test(utr)) {
+          alert("पहले UPI से पेमेंट करें, फिर पेमेंट ऐप में दिखने वाला 12 अंकों का UTR / UPI Ref No. डालें। बिना पेमेंट के ऑर्डर नहीं भेजा जा सकता।");
+          document.getElementById("upiUtr").focus();
+          return;
+        }
         finalizeOrder({
           orderId, name, phone, address, slot,
           method: `Direct UPI (${PAY_CFG.upi.upiId})`,
-          paymentRef: utr || "UTR दिया नहीं गया",
+          paymentRef: "UTR " + utr,
+          awaitPayment: true,
           totals
         });
       } else {
@@ -908,6 +917,8 @@
     async function finalizeOrder(orderData) {
       saveProfile({ name: orderData.name, phone: orderData.phone, address: orderData.address });
       const itemsSummary = orderData.totals.items.map(i => `${i.name} × ${i.qty}`).join(", ");
+      const awaiting = orderData.awaitPayment === true;
+      const orderStatus = awaiting ? AWAIT_STATUS : "पेंडिंग";
       const record = {
         id: orderData.orderId,
         date: new Date().toLocaleString("hi-IN"),
@@ -922,7 +933,7 @@
         subtotal: orderData.totals.subtotal,
         delivery: orderData.totals.delivery,
         grandTotal: orderData.totals.grandTotal,
-        status: "पेंडिंग"
+        status: orderStatus
       };
 
       // Save to Firebase Firestore (syncs instantly to Admin Panel)
@@ -937,7 +948,7 @@
             itemsSummary: record.itemsSummary,
             items: record.items,
             total: record.grandTotal,
-            status: "पेंडिंग",
+            status: orderStatus,
             payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method,
             createdAt: Date.now(),
             ts: serverTimestamp()
@@ -960,7 +971,7 @@
         address: record.address,
         itemsSummary: record.itemsSummary,
         total: record.grandTotal,
-        status: "पेंडिंग",
+        status: orderStatus,
         payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method
       });
       localStorage.setItem("mm_admin_orders", JSON.stringify(adminOrders));
@@ -971,7 +982,7 @@
       updateCartUI();
       closeCheckoutModal();
 
-      let msg = `🛒 *नया ऑर्डर — FM Sweets*\n`;
+      let msg = awaiting ? `🛒 *नया ऑर्डर (पेमेंट वेरिफ़ाई बाकी) — FM Sweets*\n` : `🛒 *नया ऑर्डर — FM Sweets*\n`;
       msg += `ऑर्डर आईडी: ${record.id}\n`;
       msg += `नाम: ${record.name}\nफ़ोन: ${record.phone}\nपता: ${record.address}\nस्लॉट: ${record.slot}\n\n`;
       msg += `*सामान की लिस्ट:*\n`;
@@ -989,6 +1000,10 @@
       document.getElementById("whatsappShareBtn").href =
         `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 
+      document.getElementById("successTitle").textContent = awaiting ? "ऑर्डर मिल गया — पेमेंट वेरिफ़ाई हो रहा है" : "ऑर्डर कन्फ़र्म हो गया!";
+      const note = document.getElementById("successNote");
+      note.textContent = awaiting ? "दुकान आपका UPI पेमेंट जाँचकर ऑर्डर कन्फ़र्म करेगी (कुछ मिनट लग सकते हैं)। \"मेरे ऑर्डर\" में स्टेटस देख सकते हैं। जल्दी कन्फ़र्मेशन के लिए WhatsApp पर ऑर्डर भेज दें।" : "";
+      note.classList.toggle("hidden", !awaiting);
       document.getElementById("successModal").classList.remove("hidden");
     }
 
@@ -1006,6 +1021,7 @@
         : st === "डिलीवर हो गया" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
         : st === "रास्ते में" ? "bg-violet-50 text-violet-700 border-violet-200"
         : st === "पैक हो गया" ? "bg-sky-50 text-sky-700 border-sky-200"
+        : st === AWAIT_STATUS ? "bg-orange-50 text-orange-700 border-orange-300"
         : "bg-amber-50 text-amber-700 border-amber-200";
       return `<span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cls}">${st}</span>`;
     }
@@ -1060,7 +1076,7 @@
       container.innerHTML = orderHistory.map((o, idx) => {
         const st = o.status || "";
         const isFinal = FINAL_ORDER_STATUSES.includes(st);
-        const canCancel = !!o.docId && (st === "पेंडिंग" || st === "पैक हो गया");
+        const canCancel = !!o.docId && (st === AWAIT_STATUS || st === "पेंडिंग" || st === "पैक हो गया");
         const waHelp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`नमस्ते, मेरे ऑर्डर ${o.id} के बारे में बात करनी है।`)}`;
         return `
         <div class="bg-white rounded-2xl border border-teal-100 p-4 shadow-sm space-y-2 ${st === "कैंसिल" ? "opacity-70" : ""}">
